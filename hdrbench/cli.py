@@ -74,6 +74,18 @@ def main(argv=None):
     p = sub.add_parser("query", help="run SQL against the index (tables: runs, steps, comparisons)")
     p.add_argument("sql")
 
+    p = sub.add_parser("export", help="bundle runs (without DIALS work dirs) to move to another machine")
+    p.add_argument("-o", "--output", required=True, help="bundle file, e.g. ws448.tar.gz")
+    p.add_argument("--dataset")
+    p.add_argument("--host")
+    p.add_argument("--kind", choices=["baseline", "test"])
+    p.add_argument("--runs", help="comma-separated run ids (their baselines are included)")
+    p.add_argument("--with-work", action="store_true", help="include work/ (needed to test on top of these baselines)")
+
+    p = sub.add_parser("import", help="merge runs from bundles or other results directories")
+    p.add_argument("sources", nargs="+", help="bundle .tar.gz, results directory, or its index.sqlite")
+    p.add_argument("--with-work", action="store_true", help="also copy work/ from a results directory")
+
     sub.add_parser("reindex", help="rebuild the index from results/runs/*")
     sub.add_parser("hostinfo", help="print what would be recorded about this host")
     sub.add_parser("datasets", help="list datasets with their resolved dials.import arguments")
@@ -135,6 +147,14 @@ def _dispatch(cfg: Config, args) -> int:
         recompare(cfg, args)
     elif args.cmd == "submit":
         return _submit(cfg, args)
+    elif args.cmd == "export":
+        from .transfer import export
+
+        print(export(cfg, args))
+    elif args.cmd == "import":
+        from .transfer import import_
+
+        print(import_(cfg, args))
     elif args.cmd == "reindex":
         con = db.connect(cfg.results)
         print(f"indexed {db.reindex(con, cfg.results)} runs into {cfg.results}/index.sqlite")

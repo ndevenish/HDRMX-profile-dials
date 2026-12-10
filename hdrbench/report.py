@@ -181,7 +181,7 @@ def gather(cfg: Config, args) -> list[dict]:
                 "AND build=? AND host=? AND nproc=? AND label IS ? ORDER BY started", key)]
             if base["run_id"] not in ids:
                 ids.append(base["run_id"])
-            steps = [s["name"] for s in json.load(open(base["path"] + "/run.json"))["approach_steps"]]
+            steps = [s["name"] for s in json.load(open(db.run_path(cfg.results, base["run_id"]) + "/run.json"))["approach_steps"]]
             groups[key] = {"dataset": key[0], "approach": key[1], "build": key[2], "host": key[3], "nproc": key[4],
                            "dials_version": base["dials_version"], "cpu_model": base["cpu_model"],
                            "baseline_runs": ids, "steps": steps, "base": step_metrics(con, ids), "tests": {}}

@@ -280,11 +280,9 @@ def _hw_table(doc: Doc, g) -> None:
           "reclaim come from /proc/vmstat and are also machine-wide; major faults are the step's own.", "note")
 
 
-def _timeseries(doc: Doc, con, g) -> None:
+def _timeseries(doc: Doc, results: str, g) -> None:
     """Collapsible per-step charts: baseline (latest run) and each test that ran the step."""
-    path = {r["run_id"]: r["path"] for r in con.execute(
-        "SELECT run_id, path FROM runs WHERE run_id IN (%s)" % ",".join("?" * (len(g["baseline_runs"]) + sum(len(t["runs"]) for t in g["tests"]))),
-        g["baseline_runs"] + [r for t in g["tests"] for r in t["runs"]])}
+    path = {rid: db.run_path(results, rid) for rid in g["baseline_runs"] + [r for t in g["tests"] for r in t["runs"]]}
     doc.p("Time series (latest run of each variant; sampled every 0.5 s; hover for values):", "note")
     for step in g["steps"]:
         variants = [(f"baseline ({g['build']})", path[g["baseline_runs"][-1]])]
@@ -314,11 +312,21 @@ def full_report(cfg, args) -> str:
     for gi, g in enumerate(groups):
         base_run = con.execute("SELECT * FROM runs WHERE run_id=?", (g["baseline_runs"][-1],)).fetchone()
         doc.h(2, f"{g['dataset']} — {g['host']}, {g['build']}, nproc {g['nproc']}", f"g{gi}")
-        run = json.load(open(base_run["path"] + "/run.json"))
+        run = json.load(open(db.run_path(cfg.results, base_run["run_id"]) + "/run.json"))
         h = run["host"]
         warm = run.get("warm_cache")
         doc.kv([("host", f"{h['hostname']}: {h['cpu_model']}, {h['physical_cores']} cores / {h['logical_cpus']} threads, "
                          f"{h['mem_total_bytes'] / 2**30:.0f} GiB, {h['os']}, kernel {h['kernel']}, governor {h.get('governor')}"),
+                ("cpu detail", ", ".join(x for x in [
+                    f"{h['arch']}", f"max {h['cpu_max_mhz']} MHz" if h.get("cpu_max_mhz") else "",
+                    "SMT on" if h.get("smt_active") else "SMT off" if h.get("smt_active") is False else "",
+                    " ".join(f"{k} {v}" for k, v in (h.get("caches") or {}).items()),
+                    " ".join(h.get("isa") or []), f"{h.get('numa_nodes')} NUMA node(s)" if h.get("numa_nodes") else "",
+                    f"swap {h['swap_total_bytes'] / 2**30:.0f} GiB" if h.get("swap_total_bytes") else "",
+                    "limits " + ", ".join(f"{k} {v}" for k, v in h["cgroup_limits"].items()) if h.get("cgroup_limits") else "",
+                    f"Slurm job {h['slurm_job_id']}" if h.get("slurm_job_id") else ""] if x)),
+                ("at start", (lambda c: f"load {c['loadavg'][0]:.2f}, {c['mem_available_bytes'] / 2**30:.0f} GiB available, "
+                              f"{c['users']} user(s) logged in" if c else "not recorded")(run.get("conditions"))),
                 ("build", f"{g['build']}: {g['dials_version']} [{run['build']['setup']}]"),
                 ("approach", g["approach"]),
                 ("import", " ".join(run.get("import_args", []))),
@@ -329,7 +337,7 @@ def full_report(cfg, args) -> str:
         doc.table(cols, rows, num_from=2, row_classes=classes)
         _hw_table(doc, g)
         if doc.fmt == "html":
-            _timeseries(doc, con, g)
+            _timeseries(doc, cfg.results, g)
 
         for t in g["tests"]:
             label = t["name"] + (f" [{t['build']}, {t['dials_version']}]" if t["build"] != g["build"] else "")

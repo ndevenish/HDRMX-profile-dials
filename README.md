@@ -111,6 +111,32 @@ Verdicts: **identical** (bitwise) < **equivalent** (≤ 1e-6 relative, ≤ 1e-3 
   at its first step and continues for the steps it ran, with times, speedups and memory
   deltas coloured (green better, red worse) and an accuracy dot per step. Hover for details.
 
+## What is recorded about the machine
+
+Every `run.json` has `host`: hostname and label, architecture, CPU model, sockets, physical
+cores, logical CPUs, CPUs usable by the run, SMT, max clock, cache sizes, ISA extensions
+(AVX2/AVX-512/SVE/…), NUMA nodes, RAM, swap, cgroup memory/CPU limits (e.g. under Slurm),
+OS, kernel, frequency governor, Slurm job, Python, and the perf counters available. Also
+`conditions` at the start of the run: load average, available memory, page cache, users
+logged in. `./bench hostinfo` prints the host part.
+
+## Moving and merging results
+
+The index (`index.sqlite`) is only a lookup table over the run directories and stores
+paths relative to the results directory, so a results directory can be moved or copied
+as a whole. To bring runs from another machine:
+
+```
+other$ ./bench export -o other.tar.gz [--host H] [--dataset D] [--runs a,b] [--with-work]
+here$  ./bench import other.tar.gz [more.tar.gz ...]     # or: ./bench import /path/to/other/results
+```
+
+Run ids are unique (timestamp-host-dataset-kind), so merging only copies runs that are not
+present yet (re-importing is a no-op; a same-id run with different content is reported and
+skipped). Exporting a test includes its baseline. `work/` (DIALS outputs) is left out
+unless `--with-work`; it is only needed to run new tests on top of those baselines or to
+recompare. Reports then show every host side by side (`./bench hosts`).
+
 ## Other machines and Slurm
 
 Copy or mount this directory and the data, adjust `[paths]` (or `HDRBENCH_RESULTS`) and

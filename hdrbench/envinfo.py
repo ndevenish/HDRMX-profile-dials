@@ -62,9 +62,72 @@ def host_info(label: str | None = None) -> dict:
         "kernel": platform.release(),
         "os": osr.group(1) if osr else "",
         "governor": _read("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor").strip() or None,
+        "smt_active": _read("/sys/devices/system/cpu/smt/active").strip() == "1" if os.path.exists("/sys/devices/system/cpu/smt/active") else None,
+        "cpu_max_mhz": int(_read("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq") or 0) // 1000 or None,
+        "caches": _caches(),
+        "isa": sorted({f for f in re.findall(r"\b(avx2|avx512f|avx512_bf16|amx_tile|sve|sve2|asimd|neon)\b", cpuinfo)}),
+        "swap_total_bytes": (lambda m: int(m.group(1)) * 1024 if m else None)(re.search(r"^SwapTotal:\s*(\d+) kB", _read("/proc/meminfo"), re.M)),
+        "cgroup_limits": _cgroup_limits(),
+        "python": platform.python_version(),
         "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
         "slurm_cpus": os.environ.get("SLURM_CPUS_ON_NODE"),
     }
+
+
+def _cgroup_limits() -> dict:
+    """Memory / CPU limits imposed on this process (e.g. by Slurm), cgroup v1 or v2."""
+    out = {}
+    paths = {}
+    for line in _read("/proc/self/cgroup").splitlines():
+        parts = line.split(":", 2)
+        if len(parts) == 3:
+            for c in parts[1].split(",") or [""]:
+                paths[c] = parts[2]
+    def rd(*cands):
+        for c in cands:
+            v = _read(c).strip()
+            if v:
+                return v
+        return ""
+    if os.path.exists("/sys/fs/cgroup/cgroup.controllers"):  # v2
+        base = "/sys/fs/cgroup" + paths.get("", "/")
+        mem, cpu = rd(base + "/memory.max"), rd(base + "/cpu.max")
+        if mem and mem != "max":
+            out["memory_limit_bytes"] = int(mem)
+        if cpu and not cpu.startswith("max"):
+            q, per = cpu.split()
+            out["cpu_quota_cores"] = int(q) / int(per)
+    else:  # v1
+        mem = rd(f"/sys/fs/cgroup/memory{paths.get('memory', '')}/memory.limit_in_bytes")
+        if mem and int(mem) < 2**60:
+            out["memory_limit_bytes"] = int(mem)
+        q = rd(f"/sys/fs/cgroup/cpu,cpuacct{paths.get('cpu', '')}/cpu.cfs_quota_us")
+        per = rd(f"/sys/fs/cgroup/cpu,cpuacct{paths.get('cpu', '')}/cpu.cfs_period_us")
+        if q and per and int(q) > 0:
+            out["cpu_quota_cores"] = int(q) / int(per)
+    return out
+
+
+def _caches() -> dict:
+    out = {}
+    base = "/sys/devices/system/cpu/cpu0/cache"
+    if os.path.isdir(base):
+        for d in sorted(os.listdir(base)):
+            lvl, typ, size = (_read(f"{base}/{d}/{x}").strip() for x in ("level", "type", "size"))
+            if lvl and size:
+                out[f"L{lvl}{'d' if typ == 'Data' else 'i' if typ == 'Instruction' else ''}"] = size
+    return out
+
+
+def run_conditions() -> dict:
+    """State of the machine at the start of a run (things that change between runs)."""
+    mi = _read("/proc/meminfo")
+    def kb(k):
+        m = re.search(rf"^{k}:\s*(\d+) kB", mi, re.M)
+        return int(m.group(1)) * 1024 if m else None
+    return {"loadavg": list(os.getloadavg()), "mem_available_bytes": kb("MemAvailable"),
+            "swap_free_bytes": kb("SwapFree"), "page_cache_bytes": kb("Cached"),
+            "users": len({l.split()[0] for l in subprocess.run(["who"], capture_output=True, text=True).stdout.splitlines() if l.split()})}
 
 
 def capture_env(setup: str) -> dict[str, str]:

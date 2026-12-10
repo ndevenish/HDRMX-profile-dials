@@ -36,6 +36,12 @@ CREATE INDEX IF NOT EXISTS runs_lookup ON runs (dataset, kind, host, build, appr
 VERDICT_RANK = {"identical": 0, "equivalent": 1, "minor": 2, "different": 3, "missing": 4, "error": 5}
 
 
+def run_path(results: str, run_id: str) -> str:
+    """Run directory; the index stores paths relative to the results directory, so a
+    results directory (or a copy of it) can live anywhere."""
+    return os.path.join(results, "runs", run_id)
+
+
 def connect(results: str) -> sqlite3.Connection:
     os.makedirs(results, exist_ok=True)
     con = sqlite3.connect(os.path.join(results, "index.sqlite"), timeout=60)
@@ -70,7 +76,7 @@ def index_run(con: sqlite3.Connection, run_dir: str) -> bool:
          run.get("parent"), host.get("label"), host.get("hostname"), host.get("cpu_model"), host.get("arch"),
          build.get("name"), build.get("dials_version"), run.get("nproc"), run.get("status"),
          run.get("failed_step"), run.get("started"), run.get("finished"),
-         run.get("first_step"), run.get("last_step"), run.get("label"), os.path.abspath(run_dir)),
+         run.get("first_step"), run.get("last_step"), run.get("label"), os.path.join("runs", os.path.basename(os.path.normpath(run_dir)))),
     )
     for sj in sorted(glob.glob(os.path.join(run_dir, "steps", "*.json"))):
         s = _load(sj)

@@ -11,7 +11,7 @@ import time
 
 from . import db, logstats, perfctr
 from .config import Config, ConfigError, Step, plan_test, render
-from .envinfo import build_info, capture_env, host_info
+from .envinfo import build_info, capture_env, host_info, run_conditions
 from .measure import run_measured
 
 PKG = os.path.dirname(os.path.abspath(__file__))
@@ -201,7 +201,7 @@ def _baseline_one(cfg: Config, args, st: dict, build: Build, ds: str, rep: int) 
            "build": build.info, "host": st["host"], "nproc": st["nproc"],
            "mem_limit_bytes": st["mem_limit_bytes"], "repeat_index": rep, "started": time.time(),
            "status": "running", "first_step": names[0], "last_step": names[last],
-           "argv": sys.argv, "config": cfg.path}
+           "argv": sys.argv, "config": cfg.path, "conditions": run_conditions()}
     _write_json(os.path.join(rdir, "run.json"), run)
     log(f"baseline {ds} ({approach}, {build.name}, nproc={st['nproc']}) -> {rid}")
     _maybe_warm(cfg, args, ds, run)
@@ -306,7 +306,7 @@ def _test_one(cfg: Config, args, st: dict, name: str, tdef: dict, ds: str, rep: 
            "build": build.info, "host": st["host"], "nproc": st["nproc"], "mem_limit_bytes": st["mem_limit_bytes"],
            "repeat_index": rep, "started": time.time(), "status": "running",
            "first_step": steps[first].name, "last_step": steps[last].name, "linked_inputs": linked,
-           "argv": sys.argv, "config": cfg.path}
+           "argv": sys.argv, "config": cfg.path, "conditions": run_conditions()}
     _write_json(os.path.join(rdir, "run.json"), run)
     log(f"test {name} on {ds}: steps {steps[first].name}..{steps[last].name} "
         f"(replacing {', '.join(repl) or 'nothing'}) over baseline {base['run_id']} -> {rid}")
