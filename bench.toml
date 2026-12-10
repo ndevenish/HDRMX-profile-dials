@@ -1,0 +1,163 @@
+# hdrbench configuration.  Paths may be relative to this file.
+
+[paths]
+data_root = ".."                 # <data_root>/<DATASET>/data holds the images
+results = "../results"           # runs, index database, reports
+
+[defaults]
+build = "nightly"                # [builds.*] entry used when --build is not given
+approach = "rotation"            # [approaches.*] entry used when a dataset has none
+nproc = 14                       # substituted for {nproc}; one process per physical core here
+sample_interval = 0.5            # seconds between /proc samples
+mem_limit_fraction = 0.92        # kill a step whose PSS exceeds this x MemTotal (0 = off)
+warm_cache = true                # read the dataset's files once before a run (warm page cache)
+compare_build = ""               # build whose dials.python compares outputs ("" = the baseline's build)
+
+# ---------------------------------------------------------------- builds
+# `setup` is run by bash (login shell, so `module` works); the resulting
+# environment is captured once per run and used for every step.
+[builds.nightly]
+setup = "module load dials/nightly"
+
+[builds.latest]
+setup = "module load dials/latest"
+
+[builds."3.31"]
+setup = "module load dials/3.31"
+
+# A development build: point at its environment script, e.g.
+# [builds.mydev]
+# setup = "source /path/to/dials/dials"
+
+# ---------------------------------------------------------------- approaches
+# A step is: name, cmd (shell; {nproc}, {import_args}, {data}, {dataset}
+# substituted), outputs (files compared between runs and linked into test
+# branches).  Per-dataset extra arguments are appended from datasets.X.args.<step>.
+
+[approaches.rotation]
+description = "Standard DIALS rotation pipeline (as tldr.sh in the HDRMX DIALS benchmark, dials/dials#3360)"
+steps = [
+  { name = "import",     cmd = "dials.import {import_args}",                                      outputs = ["imported.expt"] },
+  { name = "find_spots", cmd = "dials.find_spots imported.expt nproc={nproc}",                     outputs = ["strong.refl"] },
+  { name = "index",      cmd = "dials.index imported.expt strong.refl joint_indexing=False",       outputs = ["indexed.expt", "indexed.refl"] },
+  { name = "refine",     cmd = "dials.refine indexed.expt indexed.refl",                           outputs = ["refined.expt", "refined.refl"] },
+  { name = "integrate",  cmd = "dials.integrate refined.expt refined.refl nproc={nproc}",          outputs = ["integrated.expt", "integrated.refl"] },
+  { name = "symmetry",   cmd = "dials.symmetry integrated.expt integrated.refl nproc={nproc}",     outputs = ["symmetrized.expt", "symmetrized.refl"] },
+  { name = "scale",      cmd = "dials.scale symmetrized.expt symmetrized.refl d_min=auto",         outputs = ["scaled.expt", "scaled.refl"] },
+  { name = "export",     cmd = "dials.export scaled.expt scaled.refl",                             outputs = ["scaled.mtz"] },
+  { name = "merge",      cmd = "dials.merge scaled.expt scaled.refl",                              outputs = ["merged.mtz"] },
+]
+
+[approaches.stills]
+description = "Serial/stills pipeline (DIALS SSX tools).  Untested starting point: adjust to taste."
+steps = [
+  { name = "import",       cmd = "dials.import {import_args}",                                         outputs = ["imported.expt"] },
+  { name = "find_spots",   cmd = "dials.find_spots imported.expt nproc={nproc}",                        outputs = ["strong.refl"] },
+  { name = "ssx_index",    cmd = "dials.ssx_index imported.expt strong.refl nproc={nproc}",             outputs = ["indexed.expt", "indexed.refl"] },
+  { name = "ssx_integrate", cmd = "dials.ssx_integrate indexed.expt indexed.refl nproc={nproc}",        outputs = ["integrated_1.expt", "integrated_1.refl"] },
+  { name = "cosym",        cmd = "dials.cosym integrated_*.expt integrated_*.refl nproc={nproc}",       outputs = ["symmetrized.expt", "symmetrized.refl"] },
+  { name = "scale",        cmd = "dials.scale symmetrized.expt symmetrized.refl",                       outputs = ["scaled.expt", "scaled.refl"] },
+  { name = "merge",        cmd = "dials.merge scaled.expt scaled.refl",                                 outputs = ["merged.mtz"] },
+]
+
+# ---------------------------------------------------------------- datasets
+# import = "auto" applies the HDRMX benchmark's fixed input rule (hdrbench/inputs.py)
+# to <data_root>/<NAME>/data and records the result in each run.
+# Optional: approach = "stills"; args.<step> = "extra arguments"; tier, note.
+# The 15 datasets of dials/dials#3360.
+
+[datasets.6DKM]
+tier = "fast"
+note = "ADSC SMV (ALS) 1 sweep / 200 images"
+[datasets.9RP2]
+tier = "fast"
+note = "Pilatus CBF (BESSY) 1 / 1800"
+[datasets.1VQR]
+tier = "fast"
+note = "ADSC SMV (ALS) 2 sweeps / 180"
+[datasets.7PD5]
+tier = "medium"
+note = "Pilatus CBF (ESRF) 1 / 2400; find_spots slowest"
+[datasets.5SP6]
+tier = "medium"
+note = "Pilatus CBF (SSRL) 1 / 900; 1.06 A"
+[datasets.9CN2]
+tier = "medium"
+note = "Pilatus CBF (APS) 1 / 360; refine as slow as integrate"
+[datasets.8BXT]
+tier = "medium"
+note = "NXmx DLS Eiger 16M 1 / 720"
+[datasets.5K7M]
+tier = "large"
+note = "Pilatus3 CBF (APS) 1 / 999; refine as slow as integrate"
+[datasets.9PBX]
+tier = "large"
+note = "Eiger CBF (SSRL) 1 / 1800; find_spots slowest"
+[datasets.9XYK]
+tier = "large"
+note = "Eiger HDF5 (NSLS-II) 1 / 1800; 3.3M reflections"
+[datasets.9HG3]
+tier = "large"
+note = "Pilatus CBF (BESSY) 1 / 3600; 85 GB integrate peak on 24 cores"
+[datasets.9S04]
+tier = "very large"
+note = "Eiger HDF5 (MAX IV) 1 / 1800"
+[datasets.3OUT]
+tier = "very large"
+note = "Rayonix (APS) 4 sweeps / 960"
+[datasets.36GK]
+tier = "very large"
+note = "Eiger HDF5 (CLSI) 2 / 3600; 8.3M reflections"
+[datasets.6NKQ]
+tier = "very large"
+note = "Pilatus CBF (ALS) 7 sweeps / 7203; 156 GB integrate peak on 24 cores"
+
+# ---------------------------------------------------------------- tests
+# A test replaces one or more steps of a dataset's approach and runs on top of
+# an existing baseline run (outputs of earlier steps are linked from it).
+#   replace.<step> = "command"   the step(s) to swap out
+#   from = "<step>"              first step to run (default: earliest replaced step)
+#   to   = "<step>"              last step to run  (default: latest replaced step);
+#                                steps in between that are not replaced run the
+#                                approach's own command, so effects propagate
+#   build = "<build>"            environment for this test (default: the baseline's)
+#   env.<VAR> = "value"          extra environment variables
+# A whole-build comparison is a test with only `build`, `from` and `to`.
+#
+# Examples:
+# [tests.mxi-spotfinder]
+# description = "mxi spot finder in place of dials.find_spots"
+# replace.find_spots = "mxi.find_spots imported.expt nproc={nproc}"
+# to = "index"
+#
+# [tests.nightly-full]
+# description = "Whole pipeline with tonight's nightly"
+# build = "nightly"
+# from = "import"
+# to = "merge"
+
+[tests.null-integrate]
+description = "Rerun integrate unchanged: run-to-run timing noise and determinism check"
+from = "integrate"
+to = "integrate"
+
+[tests.fs-dispersion]
+description = "Classic dispersion threshold instead of dispersion_extended, carried through indexing"
+replace.find_spots = "dials.find_spots imported.expt nproc={nproc} threshold.algorithm=dispersion"
+to = "index"
+
+# ---------------------------------------------------------------- slurm
+# bench submit --profile <name> -- baseline|test [ARGS] [DATASETS]   (one job per dataset)
+#   setup:      shell run before sbatch on the submitting host
+#   job_setup:  shell run at the start of each job
+#   host_label: recorded as the host for timings from this profile
+# Any of partition, time, mem, cpus_per_task, nodes, account, qos, constraint;
+# exclusive = true by default; sbatch = ["--extra=option", ...].
+# Example (fill in for your cluster; sbatch was not found from ws448 with global/cluster):
+# [slurm.hamilton]
+# setup = "module load global/cluster"
+# host_label = "hamilton"
+# partition = "cs05r"
+# time = "08:00:00"
+# mem = "0"                 # all of the node's memory
+# cpus_per_task = 14

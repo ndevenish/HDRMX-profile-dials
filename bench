@@ -1,0 +1,3 @@
+#!/bin/bash
+# hdrbench launcher.  Needs Python >= 3.11 (tomllib); set HDRBENCH_PYTHON to choose one.
+exec "${HDRBENCH_PYTHON:-python3}" "$(dirname "$(readlink -f "$0")")/bench.py" "$@"

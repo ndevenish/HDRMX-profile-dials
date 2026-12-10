@@ -1,0 +1,109 @@
+# hdrbench
+
+Benchmark DIALS processing step by step on the 15 HDRMX datasets of
+[dials/dials#3360](https://github.com/dials/dials/issues/3360), swap in other
+programs for individual steps, check their outputs against the baseline, and
+report time / CPU / memory / I/O and accuracy as tables or branch diagrams.
+
+Pure Python ≥ 3.11 standard library for the harness; output comparisons run
+under the build's own `dials.python`.
+
+```
+./bench baseline 6DKM 9RP2           # full pipeline, sequentially, measuring each step
+./bench test fs-dispersion 6DKM      # replacement step(s) on top of that baseline + comparisons
+./bench table 6DKM                   # comparison table (md / csv / html)
+./bench svg -o report.svg            # branch diagram
+```
+
+## Concepts
+
+| | |
+|---|---|
+| **build** | how to get a DIALS environment: a shell `setup` line (`module load dials/nightly`, `source ~/dials/dials`). Captured once per run; `dials.version` and git commits of dials/dxtbx/cctbx are recorded. `--build NAME` or ad hoc `--build NAME --build-setup "source ..."`. |
+| **approach** | the pipeline: ordered steps, each a command template and the output files it produces. `rotation` (the tldr.sh pipeline from the issue) and a starting-point `stills` (SSX) are defined. A dataset picks one with `approach = "..."`. |
+| **dataset** | `<data_root>/<NAME>/data`; `import = "auto"` applies the HDRMX benchmark's fixed input rule. Extra per-step args: `args.integrate = "..."`. |
+| **baseline run** | one approach on one dataset with one build on one host at one `nproc`. Repeat with `--repeat N`: reports use medians. |
+| **test** | replaces one or more steps (`replace.<step> = "cmd"`) and runs `from`..`to` on top of a baseline run: earlier outputs are symlinked from the baseline, later steps rerun with the approach's own commands so effects propagate. Each step's outputs are compared with the same files of the baseline. A test with only `build`/`from`/`to` compares builds. Ad hoc: `./bench test --name X --replace 'find_spots=mxi ...' --to index 6DKM`. |
+
+Placeholders in commands: `{nproc}`, `{import_args}`, `{data}`, `{dataset}`.
+
+## What is measured per step
+
+Every process the step starts is tracked as one tree (new session; the harness is
+a child subreaper, so orphaned workers such as forkserver children are counted).
+
+| field | source | exact? |
+|---|---|---|
+| `wall_s` | monotonic clock | exact |
+| `user_s`, `sys_s`, `cpu_s`, `cpu_util` (= busy cores) | wait4 rusage of every reaped process | exact |
+| `peak_pss_bytes` | Σ PSS over the tree (`smaps_rollup`), sampled | sampled (0.5 s) |
+| `peak_rss_sum_bytes` | Σ RSS over the tree (overcounts shared pages) | sampled |
+| `max_rss_single_bytes` | largest single process (rusage) | exact |
+| `io_rchar`/`io_wchar` | bytes through read/write syscalls, whole tree | exact |
+| `io_read_bytes`/`io_write_bytes` | bytes that hit block storage (0 on many network filesystems) | exact |
+| page faults, context switches, process/thread peaks, load average before | rusage, /proc | |
+| `timeseries/<step>.tsv` | procs, threads, RSS, PSS, CPU %, I/O every sample | |
+
+Before a run the dataset is read once so steps start from a warm page cache
+(`warm_cache = true`; `--no-warm` to skip). A step whose memory exceeds
+`mem_limit_fraction` × RAM (or `--mem-limit GB`) is killed and the run marked failed.
+
+## Accuracy
+
+`compare/<step>.json` holds, for every output file, a verdict and the numbers behind it:
+
+* `.refl`: rows matched positionally if identical, otherwise mutual nearest neighbours
+  on observed (or predicted) centroids per imageset and panel; per-column max abs/rel
+  differences; differing flag bits by name; intensity differences in units of the
+  baseline σ (sum, prf, scale).
+* `.expt`: every number in the JSON (identifiers ignored), plus space group, unit cell
+  and misorientation per crystal.
+* `.mtz`: column-by-column bit check; intensities on common reflections (merged first if
+  unmerged): correlation and ΔI/σ.
+* log statistics (spots found, % indexed, RMSDs, CC½, completeness, I/σ, Rpim, …) are
+  compared as well.
+
+Verdicts: **identical** (bitwise) < **equivalent** (≤ 1e-6 relative, ≤ 1e-3 σ) <
+**minor** (≥ 99.5 % of rows match, median ≤ 0.05 σ) < **different**.
+
+## Looking things up
+
+* `./bench list [--dataset D] [--kind test] [--test T]` and `./bench show RUN`
+* `./bench query "SELECT dataset, step, wall_s FROM steps JOIN runs USING (run_id) WHERE kind='baseline'"`
+  (tables `runs`, `steps`, `comparisons`)
+* everything is in `results/runs/<run>/`: `run.json` (host, build, settings, import args),
+  `steps/*.json`, `compare/*.json`, `logs/`, `timeseries/`, `work/` (the DIALS directory).
+  `results/index.sqlite` is an index of those files: `./bench reindex` rebuilds it, which
+  is also how runs copied from other machines are merged in.
+
+## Reports
+
+* `./bench report [DATASETS] [--tests a,b] [--host H] [--format html|md] -o report.html`: the full
+  report. Per dataset: host/build/import details; every metric per step for the baseline and each
+  test (wall, user/sys CPU, busy cores, peak PSS / Σ RSS / largest process, read()/write() bytes,
+  disk read/write); then per test and step, each output file's verdict with full details
+  (row matching, per-column differences, differing flag bits, ΔI/σ distribution, unit cell and
+  orientation side by side, MTZ intensity agreement) and log statistics before/after. In HTML,
+  steps that are not identical are expanded.
+  The HTML version also has per-step time-series charts (busy cores, memory, read and write rate;
+  baseline and tests overlaid, hover for values).
+* `./bench table [DATASETS] [--tests a,b] [--host H] [--format md|csv|html] [-o FILE] [--all-steps]`:
+  each step's baseline row followed by each test's row: wall, Δ, speedup, CPU, peak memory,
+  I/O, n, accuracy verdict + summary; then each test's total over its steps.
+* `./bench hosts [--by host|build|nproc]`: baseline timings side by side, e.g. x86 workstation
+  vs a large ARM machine, with ratios.
+* `./bench svg -o out.svg [--scale uniform|time|sqrt] [--metric wall|cpu]`: per dataset, the
+  baseline as a stick with each step's time and memory above it; each test branches off
+  at its first step and continues for the steps it ran, with times, speedups and memory
+  deltas coloured (green better, red worse) and an accuracy dot per step. Hover for details.
+
+## Other machines and Slurm
+
+Copy or mount this directory and the data, adjust `[paths]` (or `HDRBENCH_RESULTS`) and
+`[builds.*]`, then run as usual; `--host-label` (or `HDRBENCH_HOST`) names the machine.
+`./bench submit --profile P -- baseline [ARGS] [DATASETS]` writes one sbatch script per
+dataset from `[slurm.P]` and submits it (`--dry-run` to only write). Results from
+elsewhere: copy `results/runs/<run>` directories in and `./bench reindex`.
+
+Tests are matched to baselines on the same host, approach and `nproc` (latest complete
+one, or `--baseline RUN`); timings are only compared within one host.
