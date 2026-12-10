@@ -306,6 +306,16 @@ def full_report(cfg, args) -> str:
           "of a single process. read()/write() bytes go through system calls (rchar/wchar, includes cached reads); Disk "
           "read/write reach block storage (often 0 on network filesystems). * = replaced step. Verdicts: identical (bitwise) "
           "< equivalent (≤1e-6 relative, ≤1e-3 σ) < minor (≥99.5% rows match, median ≤0.05 σ) < different.", "note")
+    if args.format == "html" and any(g["tests"] for g in groups):
+        from .dumbbell import render_dumbbell
+
+        doc.h(2, "Overview")
+        doc.p("Baseline (grey) against each test, one row per dataset. Pipeline values are for the whole pipeline "
+              "with the test applied (its steps replace the baseline's). Hover a row for the numbers.", "note")
+        try:
+            doc.out.append('<div class="dumbbell">' + render_dumbbell(cfg, args, groups) + "</div>")
+        except SystemExit as e:
+            doc.p(f"(no overview chart: {e})", "note")
     if args.format == "html" and len(groups) > 1:
         doc.out.append("<nav>" + "".join(f'<a href="#g{i}">{html.escape(g["dataset"])}</a>' for i, g in enumerate(groups)) + "</nav>")
 

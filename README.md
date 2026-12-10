@@ -15,6 +15,23 @@ under the build's own `dials.python`.
 ./bench svg -o report.svg            # branch diagram
 ```
 
+## Data
+
+```
+./bench download                 # fetch all 15 datasets (or name some), unpack, verify
+./bench download --verify-only   # check what is on disk
+```
+
+Each dataset's repository and link are in `bench.toml` (`source`, `link`): proteindiffraction.org,
+SBGrid (rsync), Zenodo, MX-RDR. Data goes to `<data_root>/<DATASET>/data`. Archives are unpacked
+and removed. Data that already verifies is skipped; a partial download is resumed.
+
+Verification uses `manifests/<DATASET>.sha256`, the SHA-256 of every unpacked file as first
+downloaded for this benchmark (December 2026). The format works with `sha256sum -c`. Where the
+repository publishes its own checksums they are checked too: Zenodo md5 during the download,
+SBGrid `files.sha` (SHA-1) on disk. `./bench manifest [DATASET] --overwrite` rewrites a manifest
+from the data on disk.
+
 ## Concepts
 
 | | |
@@ -104,6 +121,11 @@ Verdicts: **identical** (bitwise) < **equivalent** (≤ 1e-6 relative, ≤ 1e-3 
 * `./bench table [DATASETS] [--tests a,b] [--host H] [--format md|csv|html] [-o FILE] [--all-steps]`:
   each step's baseline row followed by each test's row: wall, Δ, speedup, CPU, peak memory,
   I/O, n, accuracy verdict + summary; then each test's total over its steps.
+* `./bench dumbbell -o out.svg [--chart METRIC[:STEP] ...] [--tests a,b] [DATASETS]`: one row per
+  dataset, baseline dot vs each test's dot with "a → b" on the right, like the plots in
+  dials/dials#3360. Metrics: `wall`, `cpu`, `mem` (peak PSS), `read`, `write`, `dram`; without a step
+  the value is for the whole pipeline with the test applied (test steps replace the baseline's).
+  Default: `--chart wall --chart mem:integrate`. Time charts sort fastest first, the others largest first.
 * `./bench hosts [--by host|build|nproc]`: baseline timings side by side, e.g. x86 workstation
   vs a large ARM machine, with ratios.
 * `./bench svg -o out.svg [--scale uniform|time|sqrt] [--metric wall|cpu]`: per dataset, the

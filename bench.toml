@@ -66,52 +66,83 @@ steps = [
 # ---------------------------------------------------------------- datasets
 # import = "auto" applies the HDRMX benchmark's fixed input rule (hdrbench/inputs.py)
 # to <data_root>/<NAME>/data and records the result in each run.
+# source/link: where `bench download` fetches it (proteindiffraction, sbgrid, zenodo, mxrdr).
 # Optional: approach = "stills"; args.<step> = "extra arguments"; tier, note.
 # The 15 datasets of dials/dials#3360.
 
 [datasets.6DKM]
+source = "proteindiffraction"
+link = "https://dx.doi.org/10.18430/m36dkm"
 tier = "fast"
 note = "ADSC SMV (ALS) 1 sweep / 200 images"
 [datasets.9RP2]
+source = "proteindiffraction"
+link = "https://dx.doi.org/10.18430/m37ao0"
 tier = "fast"
 note = "Pilatus CBF (BESSY) 1 / 1800"
 [datasets.1VQR]
+source = "proteindiffraction"
+link = "https://dx.doi.org/10.18430/M31VQR"
 tier = "fast"
 note = "ADSC SMV (ALS) 2 sweeps / 180"
 [datasets.7PD5]
+source = "sbgrid"
+link = "https://dx.doi.org/10.15785/SBGRID/993"
 tier = "medium"
 note = "Pilatus CBF (ESRF) 1 / 2400; find_spots slowest"
 [datasets.5SP6]
+source = "proteindiffraction"
+link = "https://dx.doi.org/10.18430/M35SP6"
 tier = "medium"
 note = "Pilatus CBF (SSRL) 1 / 900; 1.06 A"
 [datasets.9CN2]
+source = "proteindiffraction"
+link = "https://dx.doi.org/10.18430/M39CN2"
 tier = "medium"
 note = "Pilatus CBF (APS) 1 / 360; refine as slow as integrate"
 [datasets.8BXT]
+source = "zenodo"
+link = "https://dx.doi.org/10.5281/zenodo.8370241"
 tier = "medium"
 note = "NXmx DLS Eiger 16M 1 / 720"
 [datasets.5K7M]
+source = "sbgrid"
+link = "https://dx.doi.org/10.15785/SBGRID/346"
 tier = "large"
 note = "Pilatus3 CBF (APS) 1 / 999; refine as slow as integrate"
 [datasets.9PBX]
+source = "sbgrid"
+link = "https://dx.doi.org/10.15785/SBGRID/1229"
 tier = "large"
 note = "Eiger CBF (SSRL) 1 / 1800; find_spots slowest"
 [datasets.9XYK]
+source = "sbgrid"
+link = "https://dx.doi.org/10.15785/SBGRID/1214"
 tier = "large"
 note = "Eiger HDF5 (NSLS-II) 1 / 1800; 3.3M reflections"
 [datasets.9HG3]
+source = "proteindiffraction"
+link = "https://dx.doi.org/10.18430/M39HG3"
 tier = "large"
 note = "Pilatus CBF (BESSY) 1 / 3600; 85 GB integrate peak on 24 cores"
 [datasets.9S04]
+source = "mxrdr"
+link = "https://dx.doi.org/10.60884/VLUTJ1"
 tier = "very large"
 note = "Eiger HDF5 (MAX IV) 1 / 1800"
 [datasets.3OUT]
+source = "proteindiffraction"
+link = "https://dx.doi.org/10.18430/m33out"
 tier = "very large"
 note = "Rayonix (APS) 4 sweeps / 960"
 [datasets.36GK]
+source = "proteindiffraction"
+link = "https://dx.doi.org/10.18430/M336GK"
 tier = "very large"
 note = "Eiger HDF5 (CLSI) 2 / 3600; 8.3M reflections"
 [datasets.6NKQ]
+source = "proteindiffraction"
+link = "https://dx.doi.org/10.18430/m36nkq"
 tier = "very large"
 note = "Pilatus CBF (ALS) 7 sweeps / 7203; 156 GB integrate peak on 24 cores"
 

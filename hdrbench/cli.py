@@ -86,6 +86,17 @@ def main(argv=None):
     p.add_argument("sources", nargs="+", help="bundle .tar.gz, results directory, or its index.sqlite")
     p.add_argument("--with-work", action="store_true", help="also copy work/ from a results directory")
 
+    p = sub.add_parser("download", help="fetch datasets from their repositories, unpack, verify hashes")
+    p.add_argument("datasets", nargs="*")
+    p.add_argument("--verify-only", action="store_true", help="only verify what is on disk")
+    p.add_argument("--force", action="store_true", help="fetch even if the data on disk verifies")
+    p.add_argument("--jobs", type=int, default=8, help="parallel hashing threads")
+
+    p = sub.add_parser("manifest", help="write manifests/<DATASET>.sha256 from the data on disk")
+    p.add_argument("datasets", nargs="*")
+    p.add_argument("--overwrite", action="store_true")
+    p.add_argument("--jobs", type=int, default=8)
+
     sub.add_parser("reindex", help="rebuild the index from results/runs/*")
     sub.add_parser("hostinfo", help="print what would be recorded about this host")
     sub.add_parser("datasets", help="list datasets with their resolved dials.import arguments")
@@ -98,8 +109,17 @@ def main(argv=None):
 
     p = sub.add_parser("report", help="full report: all metrics incl. I/O, and detailed differences per file")
     _report_filters(p)
+    p.add_argument("--chart", action="append", metavar="METRIC[:STEP]",
+                   help="overview dumbbell charts (HTML; default: wall and mem:integrate)")
     p.add_argument("--format", choices=["html", "md"], default="html")
     p.add_argument("-o", "--output")
+
+    p = sub.add_parser("dumbbell", help="per-dataset baseline vs test chart (SVG), e.g. pipeline wall time")
+    _report_filters(p)
+    p.add_argument("-o", "--output", required=True)
+    p.add_argument("--chart", action="append", metavar="METRIC[:STEP]",
+                   help="wall, cpu, mem, read, write or dram, optionally for one step (repeatable; "
+                        "default: wall and mem:integrate)")
 
     p = sub.add_parser("hosts", help="baseline timings across hosts/builds side by side")
     _report_filters(p)
@@ -155,6 +175,14 @@ def _dispatch(cfg: Config, args) -> int:
         from .transfer import import_
 
         print(import_(cfg, args))
+    elif args.cmd == "download":
+        from .download import download
+
+        return download(cfg, args)
+    elif args.cmd == "manifest":
+        from .download import manifest
+
+        return manifest(cfg, args)
     elif args.cmd == "reindex":
         con = db.connect(cfg.results)
         print(f"indexed {db.reindex(con, cfg.results)} runs into {cfg.results}/index.sqlite")
@@ -181,10 +209,14 @@ def _dispatch(cfg: Config, args) -> int:
         from .report import print_table
 
         print_table(cols, [list(r) for r in rows])
-    elif args.cmd in ("table", "hosts", "svg", "report"):
+    elif args.cmd in ("table", "hosts", "svg", "report", "dumbbell"):
         from . import report
 
-        if args.cmd == "report":
+        if args.cmd == "dumbbell":
+            from .dumbbell import render_dumbbell
+
+            out = render_dumbbell(cfg, args)
+        elif args.cmd == "report":
             from .fullreport import full_report
 
             out = full_report(cfg, args)
