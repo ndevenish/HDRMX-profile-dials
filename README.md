@@ -44,6 +44,20 @@ a child subreaper, so orphaned workers such as forkserver children are counted).
 | page faults, context switches, process/thread peaks, load average before | rusage, /proc | |
 | `timeseries/<step>.tsv` | procs, threads, RSS, PSS, CPU %, I/O every sample | |
 
+Hardware counters and memory system (whatever each host allows, probed per host and
+recorded in `run.json` under `host.perf`; `perf = false` or `--no-perf` to switch off):
+
+| field | source | scope |
+|---|---|---|
+| `perf.ipc`, instructions, cycles, cache / branch / dTLB misses | `perf stat` wrapping the step (counts children) | the step's processes; user space only where `perf_event_paranoid >= 2` |
+| `perf.dram_read_bytes_est`, `dram_read_gbps_est` | last-level-cache misses × 64 B | the step's processes; reads only |
+| `dram_system.dram_read_bytes` / `dram_write_bytes` | memory-controller counters (`uncore_imc`, or `perf_system_events`), `perf stat -a` alongside the step | whole machine; only where system-wide perf is allowed (paranoid ≤ 0, CAP_PERFMON, root) |
+| `vm_system`: swap in/out, direct reclaim, major faults, NUMA misses, PSI memory stall (if enabled) | `/proc/vmstat`, `/proc/pressure/memory` deltas | whole machine |
+
+On ws448 (paranoid 2, no PSI) the per-process counters and vmstat are collected; on a
+host that allows more, the system-wide DRAM read/write traffic and kernel-mode counts
+are collected too, with no configuration change.
+
 Before a run the dataset is read once so steps start from a warm page cache
 (`warm_cache = true`; `--no-warm` to skip). A step whose memory exceeds
 `mem_limit_fraction` × RAM (or `--mem-limit GB`) is killed and the run marked failed.

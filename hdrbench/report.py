@@ -12,7 +12,7 @@ from . import db
 from .config import Config
 
 METRICS = ("wall_s", "cpu_s", "user_s", "sys_s", "peak_pss_bytes", "peak_rss_sum_bytes", "max_rss_single_bytes",
-           "io_rchar", "io_wchar", "io_read_bytes", "io_write_bytes")
+           "io_rchar", "io_wchar", "io_read_bytes", "io_write_bytes", "majflt")
 
 
 # ------------------------------------------------------------------ formatting
@@ -115,6 +115,13 @@ def step_metrics(con, run_ids: list[str]) -> dict[str, dict]:
         ok = [r for r in rs if r["exit_code"] == 0 and not r["killed"]] or rs
         m = {k: _median([r[k] for r in ok]) for k in METRICS}
         m["mem"] = _median([r["peak_pss_bytes"] or r["peak_rss_sum_bytes"] for r in ok])
+        hw = [json.loads(r["hw"] or "{}") for r in ok]
+        for part in ("perf", "dram_system", "vm_system"):
+            vals = [h.get(part) or {} for h in hw]
+            keys = {k for v in vals for k, x in v.items() if isinstance(x, (int, float)) and not isinstance(x, bool)}
+            m[part] = {k: _median([v.get(k) for v in vals]) for k in keys}
+            if any(v.get("llc_event") for v in vals):
+                m[part]["llc_event"] = next(v["llc_event"] for v in vals if v.get("llc_event"))
         m.update(n=len(ok), idx=rs[0]["idx"], program=rs[0]["program"], replaced=bool(rs[0]["replaced"]),
                  failed=any(r["exit_code"] != 0 or r["killed"] for r in rs), walls=[r["wall_s"] for r in ok],
                  stats=json.loads(rs[-1]["stats"] or "{}"))

@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS steps (
   exit_code INTEGER, killed TEXT, wall_s REAL, user_s REAL, sys_s REAL, cpu_s REAL, cpu_util REAL,
   peak_pss_bytes INTEGER, peak_rss_sum_bytes INTEGER, max_rss_single_bytes INTEGER,
   io_read_bytes INTEGER, io_write_bytes INTEGER, io_rchar INTEGER, io_wchar INTEGER,
-  majflt INTEGER, peak_procs INTEGER, loadavg1 REAL, stats TEXT,
+  majflt INTEGER, peak_procs INTEGER, loadavg1 REAL, stats TEXT, hw TEXT,
   PRIMARY KEY (run_id, step)
 );
 CREATE TABLE IF NOT EXISTS comparisons (
@@ -41,6 +41,9 @@ def connect(results: str) -> sqlite3.Connection:
     con = sqlite3.connect(os.path.join(results, "index.sqlite"), timeout=60)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(steps)")}
+    if "hw" not in cols:  # databases made before hardware counters existed
+        con.execute("ALTER TABLE steps ADD COLUMN hw TEXT")
     return con
 
 
@@ -75,13 +78,14 @@ def index_run(con: sqlite3.Connection, run_dir: str) -> bool:
             continue
         m = s.get("metrics", {})
         con.execute(
-            "INSERT OR REPLACE INTO steps VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT OR REPLACE INTO steps VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (rid, s["index"], s["name"], s.get("program"), s.get("cmd"), int(bool(s.get("replaced"))),
              int(bool(s.get("linked"))), m.get("exit_code"), m.get("killed"), m.get("wall_s"), m.get("user_s"),
              m.get("sys_s"), m.get("cpu_s"), m.get("cpu_util"), m.get("peak_pss_bytes"),
              m.get("peak_rss_sum_bytes"), m.get("max_rss_single_bytes"), m.get("io_read_bytes"),
              m.get("io_write_bytes"), m.get("io_rchar"), m.get("io_wchar"), m.get("majflt"),
-             m.get("peak_procs"), (m.get("loadavg_before") or [None])[0], json.dumps(s.get("stats") or {})),
+             m.get("peak_procs"), (m.get("loadavg_before") or [None])[0], json.dumps(s.get("stats") or {}),
+             json.dumps({"perf": m.get("perf"), "dram_system": m.get("dram_system"), "vm_system": m.get("vm_system")})),
         )
     for cj in sorted(glob.glob(os.path.join(run_dir, "compare", "*.json"))):
         c = _load(cj)

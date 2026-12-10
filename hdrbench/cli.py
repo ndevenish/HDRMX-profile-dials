@@ -30,6 +30,7 @@ def _common_run(p):
     p.add_argument("--label", help="free-text label stored with the run")
     p.add_argument("--host-label", help="host name to record (default: short hostname or $HDRBENCH_HOST)")
     p.add_argument("--no-warm", action="store_true", help="do not pre-read the dataset into the page cache")
+    p.add_argument("--no-perf", action="store_true", help="do not collect hardware performance counters")
 
 
 def main(argv=None):

@@ -11,6 +11,9 @@ nproc = 14                       # substituted for {nproc}; one process per phys
 sample_interval = 0.5            # seconds between /proc samples
 mem_limit_fraction = 0.92        # kill a step whose PSS exceeds this x MemTotal (0 = off)
 warm_cache = true                # read the dataset's files once before a run (warm page cache)
+perf = true                      # hardware counters via `perf stat`, whatever this host allows
+perf_events = []                 # override the probed per-step events, e.g. ["cycles", "instructions"]
+perf_system_events = []          # override system-wide DRAM events: [["uncore_imc/cas_count_read/", "read"], ...]
 compare_build = ""               # build whose dials.python compares outputs ("" = the baseline's build)
 
 # ---------------------------------------------------------------- builds

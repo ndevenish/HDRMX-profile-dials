@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-from . import db, logstats
+from . import db, logstats, perfctr
 from .config import Config, ConfigError, Step, plan_test, render
 from .envinfo import build_info, capture_env, host_info
 from .measure import run_measured
@@ -62,8 +62,18 @@ def _settings(cfg: Config, args) -> dict:
     frac = cfg.default("mem_limit_fraction", 0.92) if args.mem_limit is None else None
     mem_limit = int(args.mem_limit * 1e9) if args.mem_limit else (
         int(frac * host["mem_total_bytes"]) if frac and host["mem_total_bytes"] else None)
+    perf, perf_sys = {}, {}
+    if cfg.default("perf", True) and not getattr(args, "no_perf", False):
+        perf = perfctr.probe(cfg.default("perf_events") or None)
+        perf_sys = perfctr.probe_system(perf.get("perf"), cfg.default("perf_system_events") or None)
+    host["perf"] = {"paranoid": perf.get("paranoid"), "events": perf.get("events"), "user_only": perf.get("suffix") == ":u",
+                    "system_dram_events": [e for e, _ in perf_sys.get("events", [])]} if perf else None
+    if perf:
+        log(f"perf counters: {', '.join(perf['events'].values())}{' (user space only)' if perf['suffix'] else ''}; "
+            f"system-wide DRAM: {', '.join(e for e, _ in perf_sys.get('events', [])) or 'not available'}")
     return {"host": host, "nproc": int(nproc), "mem_limit_bytes": mem_limit,
-            "interval": float(cfg.default("sample_interval", 0.5)), "timeout": args.timeout}
+            "interval": float(cfg.default("sample_interval", 0.5)), "timeout": args.timeout,
+            "perf": perf, "perf_sys": perf_sys}
 
 
 def _new_run_dir(cfg: Config, host: str, dataset: str, tag: str) -> tuple[str, str]:
@@ -84,10 +94,22 @@ def _run_step(run_dir: str, idx: int, step: Step, cmd: str, env: dict, st: dict,
     work = os.path.join(run_dir, "work")
     program = shlex.split(cmd)[0] if cmd.strip() else ""
     log(f"  [{idx}] {step.name}: {cmd}")
-    m = run_measured(["bash", "-c", cmd], cwd=work, env=env,
+    argv = ["bash", "-c", cmd]
+    perf_out = os.path.join(run_dir, "logs", f"{step.name}.perf.csv")
+    if st.get("perf"):
+        argv = perfctr.wrap(argv, perf_out, st["perf"])
+    sysproc = None
+    if st.get("perf_sys"):
+        sys_out = os.path.join(run_dir, "logs", f"{step.name}.perf-system.csv")
+        sysproc = perfctr.start_system(st["perf_sys"], sys_out)
+    m = run_measured(argv, cwd=work, env=env,
                      log_path=os.path.join(run_dir, "logs", f"{step.name}.log"),
                      timeseries_path=os.path.join(run_dir, "timeseries", f"{step.name}.tsv"),
                      interval=st["interval"], mem_limit_bytes=st["mem_limit_bytes"], timeout=st["timeout"])
+    if st.get("perf"):
+        m["perf"] = perfctr.parse(perf_out, st["perf"], m["wall_s"])
+    if sysproc:
+        m["dram_system"] = perfctr.stop_system(sysproc, st["perf_sys"], sys_out, m["wall_s"])
     rec = {"index": idx, "name": step.name, "program": program, "cmd": cmd, "replaced": replaced,
            "outputs": step.outputs, "metrics": m, "stats": logstats.parse(program, work)}
     rec["output_sizes"] = {o: os.path.getsize(os.path.join(work, o)) for o in step.outputs
@@ -97,6 +119,18 @@ def _run_step(run_dir: str, idx: int, step: Step, cmd: str, env: dict, st: dict,
     log(f"      exit {m['exit_code']}{' KILLED ' + m['killed'] if m['killed'] else ''}  wall {m['wall_s']:.1f}s  "
         f"cpu {m['cpu_s']:.1f}s ({m['cpu_util']:.1f} cores)  mem {mem / 1e9:.2f} GB  "
         f"read {m['io_rchar'] / 1e9:.2f} GB  write {m['io_wchar'] / 1e9:.2f} GB")
+    pf, ds, vm = m.get("perf") or {}, m.get("dram_system") or {}, m.get("vm_system") or {}
+    extra = []
+    if pf.get("ipc"):
+        extra.append(f"IPC {pf['ipc']:.2f}")
+    if pf.get("dram_read_bytes_est") is not None:
+        extra.append(f"DRAM read ~{pf['dram_read_bytes_est'] / 1e9:.1f} GB")
+    if ds:
+        extra.append(f"DRAM (system) read {ds['dram_read_bytes'] / 1e9:.1f} GB write {ds['dram_write_bytes'] / 1e9:.1f} GB")
+    if vm.get("swap_in_bytes") or vm.get("swap_out_bytes"):
+        extra.append(f"swap in {vm['swap_in_bytes'] / 1e9:.2f} GB out {vm['swap_out_bytes'] / 1e9:.2f} GB")
+    if extra:
+        log("      " + "  ".join(extra))
     return rec
 
 

@@ -226,6 +226,60 @@ def _stats_table(doc: Doc, st: dict):
     doc.table(["Log statistic", "Baseline", "Test", "Change"], rows, num_from=1)
 
 
+def _hw_table(doc: Doc, g) -> None:
+    """Hardware counters and memory-system activity, when any host collected them."""
+    def cell(m, ref, key, part, fmt, pct=False):
+        v = (m.get(part) or {}).get(key)
+        if v is None:
+            return ""
+        txt = fmt(v)
+        r = (ref.get(part) or {}).get(key) if ref else None
+        return f"{txt} ({fmt_pct(v, r)})" if pct and r else txt
+
+    any_hw = any(m.get("perf") or m.get("dram_system") or m.get("vm_system")
+                 for v in [g["base"]] + [t["steps"] for t in g["tests"]] for m in v.values())
+    if not any_hw:
+        return
+    cols = ["Step", "Variant", "IPC", "Instructions", "Cycles", "Cache miss %", "Branch miss %",
+            "DRAM read (est.)", "DRAM read GB/s", "DRAM read (sys)", "DRAM write (sys)",
+            "Swap in", "Swap out", "Direct reclaim", "Major faults"]
+    rows, classes = [], []
+    def G(v):
+        for unit, f in (("T", 1e12), ("G", 1e9), ("M", 1e6), ("k", 1e3)):
+            if abs(v) >= f:
+                return f"{v / f:.3g} {unit}"
+        return f"{v:.0f}"
+    for step in g["steps"]:
+        b = g["base"].get(step)
+        if not b:
+            continue
+        variants = [(f"baseline ({g['build']})", b, None)] + [(t["name"], t["steps"][step], b) for t in g["tests"] if step in t["steps"]]
+        for name, m, ref in variants:
+            rows.append([step, name,
+                         cell(m, ref, "ipc", "perf", lambda v: f"{v:.2f}"),
+                         cell(m, ref, "instructions", "perf", G, True),
+                         cell(m, ref, "cycles", "perf", G, True),
+                         cell(m, ref, "cache_miss_pct", "perf", lambda v: f"{v:.1f}"),
+                         cell(m, ref, "branch_miss_pct", "perf", lambda v: f"{v:.2f}"),
+                         cell(m, ref, "dram_read_bytes_est", "perf", fmt_bytes, True),
+                         cell(m, ref, "dram_read_gbps_est", "perf", lambda v: f"{v:.2f}"),
+                         cell(m, ref, "dram_read_bytes", "dram_system", fmt_bytes),
+                         cell(m, ref, "dram_write_bytes", "dram_system", fmt_bytes),
+                         cell(m, ref, "swap_in_bytes", "vm_system", fmt_bytes),
+                         cell(m, ref, "swap_out_bytes", "vm_system", fmt_bytes),
+                         cell(m, ref, "direct_reclaim_pages", "vm_system", lambda v: f"{v:,.0f} pages"),
+                         f"{m['majflt']:,.0f}" if m.get("majflt") is not None else ""])
+            classes.append("base" if ref is None else "")
+    doc.h(3, "Hardware counters and memory system")
+    doc.table(cols, rows, num_from=2, row_classes=classes)
+    ev = next((m["perf"].get("llc_event") for m in g["base"].values() if m.get("perf")), None)
+    doc.p("IPC, instructions, cycles and miss rates: `perf stat` on the step's processes (user space only where "
+          "perf_event_paranoid >= 2). DRAM read (est.) = last-level-cache misses"
+          + (f" ({ev})" if ev else "") + " x 64 B: reads only, no write-backs. DRAM (sys) = memory-controller "
+          "counters, collected only where the host allows system-wide perf; they cover the whole machine. Swap and "
+          "reclaim come from /proc/vmstat and are also machine-wide; major faults are the step's own.", "note")
+
+
 def _timeseries(doc: Doc, con, g) -> None:
     """Collapsible per-step charts: baseline (latest run) and each test that ran the step."""
     path = {r["run_id"]: r["path"] for r in con.execute(
@@ -273,6 +327,7 @@ def full_report(cfg, args) -> str:
         cols, rows, classes, tot = _perf_rows(g)
         doc.h(3, f"Performance (baseline total {fmt_s(tot['wall_s'])} s wall, {fmt_s(tot['cpu_s'])} s CPU)")
         doc.table(cols, rows, num_from=2, row_classes=classes)
+        _hw_table(doc, g)
         if doc.fmt == "html":
             _timeseries(doc, con, g)
 

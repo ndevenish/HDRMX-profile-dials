@@ -83,6 +83,44 @@ def _session_pids(sid: int) -> dict[int, tuple]:
 
 IO_KEYS = ("rchar", "wchar", "read_bytes", "write_bytes", "syscr", "syscw")
 
+# system-wide memory-system counters (/proc/vmstat): only attributable to the step on a quiet host
+VM_KEYS = ("pswpin", "pswpout", "pgpgin", "pgpgout", "pgmajfault", "pgscan_direct", "pgsteal_direct",
+           "pgscan_kswapd", "pgsteal_kswapd", "thp_fault_alloc", "numa_miss", "numa_foreign")
+
+
+def _vmstat() -> dict[str, int]:
+    s = _read("/proc/vmstat") or ""
+    out = _psi()
+    for line in s.splitlines():
+        k, _, v = line.partition(" ")
+        if k in VM_KEYS or k.startswith("allocstall"):
+            out[k] = int(v)
+    return out
+
+
+def _psi() -> dict[str, int]:
+    """Memory pressure stall time (microseconds), if the kernel has PSI enabled."""
+    s = _read("/proc/pressure/memory")
+    out = {}
+    for line in (s or "").splitlines():
+        kind, _, rest = line.partition(" ")
+        for tok in rest.split():
+            if tok.startswith("total="):
+                out[f"psi_mem_{kind}_us"] = int(tok[6:])
+    return out
+
+
+def _vm_delta(a: dict, b: dict) -> dict:
+    d = {k: b[k] - a.get(k, 0) for k in b}
+    out = {k: d[k] for k in VM_KEYS if k in d}
+    out.update({k: d[k] for k in d if k.startswith("psi_")})
+    out["allocstall"] = sum(v for k, v in d.items() if k.startswith("allocstall"))
+    # pswp* count pages, pgpg* count kB
+    out["swap_in_bytes"] = out.get("pswpin", 0) * PAGE
+    out["swap_out_bytes"] = out.get("pswpout", 0) * PAGE
+    out["direct_reclaim_pages"] = out.get("pgsteal_direct", 0)
+    return out
+
 _SUBREAPER = False
 
 
@@ -125,6 +163,7 @@ def run_measured(
     load_before = os.getloadavg()
     exact_tree = _become_subreaper() and os.cpu_count() is not None
     io0 = _children_io()
+    vm0 = _vmstat()
     with open(log_path, "ab", buffering=0) as log:
         t0 = time.monotonic()
         proc = subprocess.Popen(
@@ -151,7 +190,9 @@ def run_measured(
         nonlocal main_status, wall
         while True:
             try:
-                pid, status, ru = os.wait4(-1, os.WNOHANG)
+                # only our step's process group (orphans keep it when reparented to us), so
+                # helpers such as a system-wide `perf stat` are left alone
+                pid, status, ru = os.wait4(-sid, os.WNOHANG)
             except ChildProcessError:
                 return False
             if pid == 0:
@@ -226,6 +267,7 @@ def run_measured(
     if wall is None:  # should not happen
         wall = time.monotonic() - t0
     io1 = _children_io()
+    vm = _vm_delta(vm0, _vmstat())
     io_exact = {k: io1[k] - io0[k] for k in IO_KEYS} if exact_tree else None
 
     if timeseries_path:
@@ -268,6 +310,7 @@ def run_measured(
         "samples": n_samples,
         "sample_interval_s": interval,
         "loadavg_before": load_before,
+        "vm_system": vm,
     }
 
 
