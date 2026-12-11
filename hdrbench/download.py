@@ -68,7 +68,9 @@ def read_manifest(ds: str) -> dict[str, str] | None:
     if not os.path.exists(p):
         return None
     out = {}
-    with open(p) as f:
+    # newline="": split on \n only, so a file name holding \r (1VQR has one named "\r")
+    # survives; universal newlines would split the line there.
+    with open(p, newline="") as f:
         for line in f:
             if line.strip() and not line.startswith("#"):
                 h, _, rel = line.rstrip("\n").partition("  ")
@@ -85,7 +87,7 @@ def write_manifest(cfg, ds: str, jobs: int) -> str:
     hashes = _hash_all(d, rels, jobs)
     size = sum(os.path.getsize(os.path.join(d, r)) for r in rels)
     os.makedirs(MANIFESTS, exist_ok=True)
-    with open(manifest_path(ds), "w") as f:
+    with open(manifest_path(ds), "w", newline="") as f:
         f.write(f"# {ds}: {len(rels)} files, {size} bytes, sha256 of the unpacked data as downloaded "
                 f"{time.strftime('%Y-%m-%d')}\n")
         for r in rels:
