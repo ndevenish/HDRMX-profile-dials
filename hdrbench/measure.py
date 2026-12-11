@@ -176,6 +176,7 @@ def run_measured(
     ts_rows = []
     killed = None
     n_samples = 0
+    last_pss = None
     last_cpu_ticks, last_t = 0, t0
     pss_every = 1
     main_status = None
@@ -255,8 +256,14 @@ def run_measured(
         ts_rows.append((now - t0, len(pids), thr, rss, pss, max(cpu_pct, 0.0),
                         io["rchar"], io["wchar"], io["read_bytes"], io["write_bytes"]))
 
-        used = pss if pss is not None else rss
-        if mem_limit_bytes and used > mem_limit_bytes and not killed:
+        # Kill on PSS only, carrying the last sample forward between PSS samples. Σ RSS
+        # counts pages shared by forked workers once per process (e.g. dials.refine's
+        # MCD outlier workers: 74 GB of Σ RSS on a 62 GB machine with no swap), so
+        # it is no measure of memory in use.
+        if pss is not None:
+            last_pss = pss
+        used = last_pss
+        if mem_limit_bytes and used is not None and used > mem_limit_bytes and not killed:
             killed = f"memory {used / 1e9:.1f} GB > limit {mem_limit_bytes / 1e9:.1f} GB"
             _kill_tree(sid)
         if timeout and now - t0 > timeout and not killed:
