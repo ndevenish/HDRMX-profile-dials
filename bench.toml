@@ -52,9 +52,9 @@ steps = [
 ]
 
 [approaches.stills]
-description = "Serial/stills pipeline (DIALS SSX tools).  Untested starting point: adjust to taste."
+description = "Serial/stills pipeline (DIALS SSX tools).  Imports as still sequences (the shape xia2.ssx and quicken use)."
 steps = [
-  { name = "import",       cmd = "dials.import {import_args}",                                         outputs = ["imported.expt"] },
+  { name = "import",       cmd = "dials.import {import_args} convert_stills_to_sequences=True",        outputs = ["imported.expt"] },
   { name = "find_spots",   cmd = "dials.find_spots imported.expt nproc={nproc}",                        outputs = ["strong.refl"] },
   { name = "ssx_index",    cmd = "dials.ssx_index imported.expt strong.refl nproc={nproc}",             outputs = ["indexed.expt", "indexed.refl"] },
   { name = "ssx_integrate", cmd = "dials.ssx_integrate indexed.expt indexed.refl nproc={nproc}",        outputs = ["integrated_1.expt", "integrated_1.refl"] },
@@ -146,6 +146,17 @@ link = "https://dx.doi.org/10.18430/m36nkq"
 tier = "very large"
 note = "Pilatus CBF (ALS) 7 sweeps / 7203; 156 GB integrate peak on 24 cores"
 
+# Stills datasets (not part of dials/dials#3360): made locally, so no source/link;
+# `bench manifest NAME` records them.
+[datasets.LYSO_SSX]
+approach = "stills"
+tier = "stills"
+note = "dials_data lysozyme_ssx_25keV: DLS SSX, NXmx, 1000 stills (copied into data/)"
+[datasets.SIM_CUNIR]
+approach = "stills"
+tier = "stills"
+note = "quicken sim of CuNiR (2BW4.pdb from dials_data cunir_serial): Eiger2 16M, 5000 stills, hit rate 0.5, CC1/2 = 0.3 at 1.8 A, seed 1; truth in ../truth"
+
 # ---------------------------------------------------------------- tests
 # A test replaces one or more steps of a dataset's approach and runs on top of
 # an existing baseline run (outputs of earlier steps are linked from it).
@@ -195,3 +206,52 @@ to = "index"
 # time = "08:00:00"
 # mem = "0"                 # all of the node's memory
 # cpus_per_task = 14
+
+# ---------------------------------------------------------------- quicken
+# Each step quicken reproduces, swapped in on its own (github.com/ndevenish/quickening,
+# release binary below). Rotation: import and find_spots read NXmx only (8BXT, 9S04,
+# 9XYK, 36GK) and are carried through index; merge runs on any dataset. Stills: every
+# step but cosym, each carried through to merge.
+
+[tests.quicken-rot-import]
+description = "quicken import (NXmx), carried through index"
+replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args}"
+to = "index"
+
+[tests.quicken-rot-find_spots]
+description = "quicken find_spots (NXmx), carried through index"
+replace.find_spots = "/dls/science/users/mep23677/quickening/target/release/quicken find_spots imported.expt nproc={nproc}"
+to = "index"
+
+[tests.quicken-rot-merge]
+description = "quicken merge in place of dials.merge"
+replace.merge = "/dls/science/users/mep23677/quickening/target/release/quicken merge scaled.expt scaled.refl --nproc {nproc}"
+
+[tests.quicken-ssx-import]
+description = "quicken import, carried through merge"
+replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args}"
+to = "merge"
+
+[tests.quicken-ssx-find_spots]
+description = "quicken find_spots, carried through merge"
+replace.find_spots = "/dls/science/users/mep23677/quickening/target/release/quicken find_spots imported.expt nproc={nproc}"
+to = "merge"
+
+[tests.quicken-ssx-index]
+description = "quicken index in place of dials.ssx_index, carried through merge"
+replace.ssx_index = "/dls/science/users/mep23677/quickening/target/release/quicken index imported.expt strong.refl --nproc {nproc}"
+to = "merge"
+
+[tests.quicken-ssx-integrate]
+description = "quicken integrate in place of dials.ssx_integrate, carried through merge"
+replace.ssx_integrate = "/dls/science/users/mep23677/quickening/target/release/quicken integrate indexed.expt indexed.refl --nproc {nproc}"
+to = "merge"
+
+[tests.quicken-ssx-scale]
+description = "quicken scale in place of dials.scale, carried through merge"
+replace.scale = "/dls/science/users/mep23677/quickening/target/release/quicken scale symmetrized.expt symmetrized.refl --nproc {nproc}"
+to = "merge"
+
+[tests.quicken-ssx-merge]
+description = "quicken merge in place of dials.merge"
+replace.merge = "/dls/science/users/mep23677/quickening/target/release/quicken merge scaled.expt scaled.refl --nproc {nproc}"
