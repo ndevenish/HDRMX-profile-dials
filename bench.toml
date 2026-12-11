@@ -152,10 +152,14 @@ note = "Pilatus CBF (ALS) 7 sweeps / 7203; 156 GB integrate peak on 24 cores"
 approach = "stills"
 tier = "stills"
 note = "dials_data lysozyme_ssx_25keV: DLS SSX, NXmx, 1000 stills (copied into data/)"
+# As xia2.ssx does: without a known cell ssx_index indexes 19/1000 frames, some in
+# supercells, and cosym fails. The cell is ssx_index's refined lysozyme cell.
+args.ssx_index = "unit_cell=78.7,78.7,38.5,90,90,90 space_group=P43212"
 [datasets.SIM_CUNIR]
 approach = "stills"
 tier = "stills"
 note = "quicken sim of CuNiR (2BW4.pdb from dials_data cunir_serial): Eiger2 16M, 5000 stills, hit rate 0.5, CC1/2 = 0.3 at 1.8 A, seed 1; truth in ../truth"
+args.ssx_index = "unit_cell=95.414,95.414,95.414,90,90,90 space_group=P213"
 
 # ---------------------------------------------------------------- tests
 # A test replaces one or more steps of a dataset's approach and runs on top of
