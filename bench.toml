@@ -147,14 +147,9 @@ tier = "very large"
 note = "Pilatus CBF (ALS) 7 sweeps / 7203; 156 GB integrate peak on 24 cores"
 
 # Stills datasets (not part of dials/dials#3360): made locally, so no source/link;
-# `bench manifest NAME` records them.
-[datasets.LYSO_SSX]
-approach = "stills"
-tier = "stills"
-note = "dials_data lysozyme_ssx_25keV: DLS SSX, NXmx, 1000 stills (copied into data/)"
-# As xia2.ssx does: without a known cell ssx_index indexes 19/1000 frames, some in
-# supercells, and cosym fails. The cell is ssx_index's refined lysozyme cell.
-args.ssx_index = "unit_cell=78.7,78.7,38.5,90,90,90 space_group=P43212"
+# `bench manifest NAME` records them. (dials_data lysozyme_ssx_25keV was tried and
+# dropped: 5% of its hits index even with refined geometry; quickening
+# docs/validation.md, beam centre.)
 [datasets.SIM_CUNIR]
 approach = "stills"
 tier = "stills"
