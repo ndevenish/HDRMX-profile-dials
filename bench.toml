@@ -212,49 +212,43 @@ to = "index"
 # cpus_per_task = 14
 
 # ---------------------------------------------------------------- quicken
-# Each step quicken reproduces, swapped in on its own (github.com/ndevenish/quickening,
-# release binary below). Rotation: import and find_spots read NXmx only (8BXT, 9S04,
-# 9XYK, 36GK) and are carried through index; merge runs on any dataset. Stills: every
-# step but cosym, each carried through to merge.
+# Each step quicken reproduces, run on its own on the baseline's inputs and stopped
+# after that step, so its outputs compare with the baseline's directly (github.com/
+# ndevenish/quickening, release binary below). Rotation: import and find_spots read
+# NXmx only (8BXT, 9S04, 9XYK, 36GK); merge runs on any dataset. Stills: every step
+# but cosym.
 
 [tests.quicken-rot-import]
-description = "quicken import (NXmx), carried through index"
+description = "quicken import (NXmx)"
 replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args} --nproc {nproc}"
-to = "index"
 
 [tests.quicken-rot-find_spots]
-description = "quicken find_spots (NXmx), carried through index"
+description = "quicken find_spots (NXmx)"
 replace.find_spots = "/dls/science/users/mep23677/quickening/target/release/quicken find_spots imported.expt nproc={nproc}"
-to = "index"
 
 [tests.quicken-rot-merge]
 description = "quicken merge in place of dials.merge"
 replace.merge = "/dls/science/users/mep23677/quickening/target/release/quicken merge scaled.expt scaled.refl --nproc {nproc}"
 
 [tests.quicken-ssx-import]
-description = "quicken import, carried through merge"
+description = "quicken import"
 replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args} --nproc {nproc}"
-to = "merge"
 
 [tests.quicken-ssx-find_spots]
-description = "quicken find_spots, carried through merge"
+description = "quicken find_spots"
 replace.find_spots = "/dls/science/users/mep23677/quickening/target/release/quicken find_spots imported.expt nproc={nproc}"
-to = "merge"
 
 [tests.quicken-ssx-index]
-description = "quicken index in place of dials.ssx_index, carried through merge"
+description = "quicken index in place of dials.ssx_index"
 replace.ssx_index = "/dls/science/users/mep23677/quickening/target/release/quicken index imported.expt strong.refl --nproc {nproc}"
-to = "merge"
 
 [tests.quicken-ssx-integrate]
-description = "quicken integrate in place of dials.ssx_integrate, carried through merge"
+description = "quicken integrate in place of dials.ssx_integrate"
 replace.ssx_integrate = "/dls/science/users/mep23677/quickening/target/release/quicken integrate indexed.expt indexed.refl --nproc {nproc}"
-to = "merge"
 
 [tests.quicken-ssx-scale]
-description = "quicken scale in place of dials.scale, carried through merge"
+description = "quicken scale in place of dials.scale"
 replace.scale = "/dls/science/users/mep23677/quickening/target/release/quicken scale symmetrized.expt symmetrized.refl --nproc {nproc}"
-to = "merge"
 
 [tests.quicken-ssx-merge]
 description = "quicken merge in place of dials.merge"
