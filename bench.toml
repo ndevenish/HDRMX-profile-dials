@@ -158,7 +158,7 @@ args.ssx_index = "unit_cell=78.7,78.7,38.5,90,90,90 space_group=P43212"
 [datasets.SIM_CUNIR]
 approach = "stills"
 tier = "stills"
-note = "quicken sim of CuNiR (2BW4.pdb from dials_data cunir_serial): Eiger2 16M, 5000 stills, hit rate 0.5, CC1/2 = 0.3 at 1.8 A, seed 1; truth in ../truth"
+note = "quicken sim of CuNiR (2BW4.pdb from dials_data cunir_serial): Eiger2 16M, 2000 stills, hit rate 0.5 (982 crystals; 5000 frames made a single cosym need 2 x 23 GB matrices), CC1/2 = 0.3 at 1.8 A, seed 1; truth in ../truth"
 args.ssx_index = "unit_cell=95.414,95.414,95.414,90,90,90 space_group=P213"
 
 # ---------------------------------------------------------------- tests
