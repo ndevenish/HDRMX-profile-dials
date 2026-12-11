@@ -171,6 +171,7 @@ args.ssx_index = "unit_cell=95.414,95.414,95.414,90,90,90 space_group=P213"
 #                                approach's own command, so effects propagate
 #   build = "<build>"            environment for this test (default: the baseline's)
 #   env.<VAR> = "value"          extra environment variables
+#   warm_cache = false           skip reading the images first (for steps that never do)
 # A whole-build comparison is a test with only `build`, `from` and `to`.
 #
 # Examples:
@@ -229,6 +230,7 @@ replace.find_spots = "/dls/science/users/mep23677/quickening/target/release/quic
 [tests.quicken-rot-merge]
 description = "quicken merge in place of dials.merge"
 replace.merge = "/dls/science/users/mep23677/quickening/target/release/quicken merge scaled.expt scaled.refl --nproc {nproc}"
+warm_cache = false  # reads no images
 
 [tests.quicken-ssx-import]
 description = "quicken import"
@@ -249,7 +251,9 @@ replace.ssx_integrate = "/dls/science/users/mep23677/quickening/target/release/q
 [tests.quicken-ssx-scale]
 description = "quicken scale in place of dials.scale"
 replace.scale = "/dls/science/users/mep23677/quickening/target/release/quicken scale symmetrized.expt symmetrized.refl --nproc {nproc}"
+warm_cache = false  # reads no images
 
 [tests.quicken-ssx-merge]
 description = "quicken merge in place of dials.merge"
 replace.merge = "/dls/science/users/mep23677/quickening/target/release/quicken merge scaled.expt scaled.refl --nproc {nproc}"
+warm_cache = false  # reads no images

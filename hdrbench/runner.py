@@ -163,8 +163,11 @@ def warm_cache(cfg: Config, dataset: str) -> dict:
     return r
 
 
-def _maybe_warm(cfg: Config, args, ds: str, run: dict) -> None:
-    if cfg.default("warm_cache", True) and not getattr(args, "no_warm", False):
+def _maybe_warm(cfg: Config, args, ds: str, run: dict, tdef: dict | None = None) -> None:
+    # A test may set warm_cache = false: no point reading the images for steps that
+    # never touch them (scale, merge).
+    want = cfg.default("warm_cache", True) if tdef is None else tdef.get("warm_cache", cfg.default("warm_cache", True))
+    if want and not getattr(args, "no_warm", False):
         run["warm_cache"] = warm_cache(cfg, ds)
     else:
         run["warm_cache"] = None
@@ -310,7 +313,7 @@ def _test_one(cfg: Config, args, st: dict, name: str, tdef: dict, ds: str, rep: 
     _write_json(os.path.join(rdir, "run.json"), run)
     log(f"test {name} on {ds}: steps {steps[first].name}..{steps[last].name} "
         f"(replacing {', '.join(repl) or 'nothing'}) over baseline {base['run_id']} -> {rid}")
-    _maybe_warm(cfg, args, ds, run)
+    _maybe_warm(cfg, args, ds, run, tdef)
     values = _values(cfg, ds, st["nproc"], base["import_args"])
     env = dict(build.env)
     env.update({k: str(v) for k, v in tdef.get("env", {}).items()})
