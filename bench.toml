@@ -215,7 +215,7 @@ to = "index"
 
 [tests.quicken-rot-import]
 description = "quicken import (NXmx), carried through index"
-replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args}"
+replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args} --nproc {nproc}"
 to = "index"
 
 [tests.quicken-rot-find_spots]
@@ -229,7 +229,7 @@ replace.merge = "/dls/science/users/mep23677/quickening/target/release/quicken m
 
 [tests.quicken-ssx-import]
 description = "quicken import, carried through merge"
-replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args}"
+replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args} --nproc {nproc}"
 to = "merge"
 
 [tests.quicken-ssx-find_spots]
