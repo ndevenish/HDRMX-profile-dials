@@ -97,9 +97,20 @@ def main(argv=None):
     p.add_argument("--overwrite", action="store_true")
     p.add_argument("--jobs", type=int, default=8)
 
+    p = sub.add_parser("convert", help="make NXmx copies of datasets as <D>_NXS: one .nxs per sweep; "
+                       "HDF5 data linked by a new master, other formats rewritten (bitshuffle/LZ4)")
+    p.add_argument("datasets", nargs="*", help="original datasets (default: all in bench.toml)")
+    p.add_argument("--build", help="build whose dxtbx converts (default: [defaults] convert_build)")
+    p.add_argument("--build-setup", help="ad-hoc shell setup for --build")
+    p.add_argument("--nproc", type=int, help="processes reading and compressing images (default from bench.toml)")
+    p.add_argument("--compression", default="bslz4", help="for rewritten data: bslz4, gzip, lzf or none")
+    p.add_argument("--force", action="store_true", help="convert again even if <D>_NXS exists")
+
     sub.add_parser("reindex", help="rebuild the index from results/runs/*")
     sub.add_parser("hostinfo", help="print what would be recorded about this host")
-    sub.add_parser("datasets", help="list datasets with their resolved dials.import arguments")
+    p = sub.add_parser("datasets", help="list datasets with their resolved dials.import arguments")
+    p.add_argument("--nxs", action="store_true", help="only the <D>_NXS conversions")
+    p.add_argument("--names", action="store_true", help="names only, on one line (for $(...))")
 
     p = sub.add_parser("table", help="comparison table: tests vs their baselines")
     _report_filters(p)
@@ -136,6 +147,8 @@ def main(argv=None):
 
     args = ap.parse_args(argv)
     cfg = Config(args.config)
+    if getattr(args, "datasets", None):
+        args.datasets = cfg.expand_sets(args.datasets)
     try:
         return _dispatch(cfg, args)
     except ConfigError as e:
@@ -190,13 +203,21 @@ def _dispatch(cfg: Config, args) -> int:
         from .envinfo import host_info
 
         print(json.dumps(host_info(), indent=1))
+    elif args.cmd == "convert":
+        from .convert import convert
+
+        return convert(cfg, args)
     elif args.cmd == "datasets":
-        for ds in cfg.dataset_names():
+        names = cfg.converted_names() if args.nxs else cfg.dataset_names() + cfg.converted_names()
+        if args.names:
+            print(" ".join(names))
+            return 0
+        for ds in names:
             try:
                 a = cfg.import_args(ds)
             except ConfigError as e:
                 a = [f"({e})"]
-            print(f"{ds:6} {cfg.approach_name(ds):9} {' '.join(a)}")
+            print(f"{ds:9} {cfg.approach_name(ds):9} {' '.join(a)}")
     elif args.cmd == "list":
         _list(cfg, args)
     elif args.cmd == "show":
@@ -303,8 +324,8 @@ def _submit(cfg: Config, args) -> int:
     if not rest or rest[0] not in ("baseline", "test"):
         raise ConfigError("usage: bench submit --profile P -- baseline|test [ARGS] [DATASETS]")
     # one job per dataset: split positional datasets out of the args
-    known = set(cfg.dataset_names())
-    datasets = [a for a in rest[1:] if a in known] or cfg.dataset_names()
+    known = set(cfg.dataset_names()) | set(cfg.converted_names()) | set(cfg.sets)
+    datasets = cfg.expand_sets([a for a in rest[1:] if a in known]) or cfg.dataset_names()
     others = [a for a in rest[1:] if a not in known]
     outdir = os.path.join(cfg.results, "slurm")
     os.makedirs(outdir, exist_ok=True)

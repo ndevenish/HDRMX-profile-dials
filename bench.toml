@@ -5,7 +5,7 @@ data_root = ".."                 # <data_root>/<DATASET>/data holds the images
 results = "../results"           # runs, index database, reports
 
 [defaults]
-build = "nightly"                # [builds.*] entry used when --build is not given
+build = "hdrmx_dev"              # [builds.*] entry used when --build is not given: the source build in ../dials
 approach = "rotation"            # [approaches.*] entry used when a dataset has none
 nproc = 14                       # substituted for {nproc}; one process per physical core here
 sample_interval = 0.5            # seconds between /proc samples
@@ -15,6 +15,7 @@ perf = true                      # hardware counters via `perf stat`, whatever t
 perf_events = []                 # override the probed per-step events, e.g. ["cycles", "instructions"]
 perf_system_events = []          # override system-wide DRAM events: [["uncore_imc/cas_count_read/", "read"], ...]
 compare_build = ""               # build whose dials.python compares outputs ("" = the baseline's build)
+convert_build = "hdrmx_dev"      # build whose dxtbx `bench convert` uses (needs NXmxWriter bslz4/nproc)
 
 # ---------------------------------------------------------------- builds
 # `setup` is run by bash (login shell, so `module` works); the resulting
@@ -27,6 +28,11 @@ setup = "module load dials/latest"
 
 [builds."3.31"]
 setup = "module load dials/3.31"
+
+# DIALS with dxtbx branch nxmx-writer-bslz4 (NXmxWriter: bitshuffle/LZ4, parallel), for `bench convert`
+# The source DIALS build (/scratch2/mep23677/hdrmx/dials): the default for every run.
+[builds.hdrmx_dev]
+setup = "source /scratch2/mep23677/hdrmx/dials/dials"
 
 # A development build: point at its environment script, e.g.
 # [builds.mydev]
@@ -156,6 +162,11 @@ tier = "stills"
 note = "quicken sim of CuNiR (2BW4.pdb from dials_data cunir_serial): Eiger2 16M, 2000 stills, hit rate 0.5 (982 crystals; 5000 frames made a single cosym need 2 x 23 GB matrices), CC1/2 = 0.3 at 1.8 A, seed 1; truth in ../truth"
 args.ssx_index = "unit_cell=95.414,95.414,95.414,90,90,90 space_group=P213"
 
+# ---------------------------------------------------------------- sets
+# Named groups of datasets: give a set's name wherever a command takes datasets.
+[sets]
+hdrmx-15-entry-subset = ["6DKM", "9RP2", "1VQR", "7PD5", "5SP6", "9CN2", "8BXT", "5K7M", "9PBX", "9XYK", "9HG3", "9S04", "3OUT", "36GK", "6NKQ"]  # the rotation datasets of dials/dials#3360
+
 # ---------------------------------------------------------------- tests
 # A test replaces one or more steps of a dataset's approach and runs on top of
 # an existing baseline run (outputs of earlier steps are linked from it).
@@ -221,6 +232,11 @@ replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken 
 [tests.quicken-rot-find_spots]
 description = "quicken find_spots (NXmx)"
 replace.find_spots = "/dls/science/users/mep23677/quickening/target/release/quicken find_spots imported.expt nproc={nproc}"
+
+[tests.quicken-rot-find_spots-index]
+description = "quicken find_spots, then dials.index on its spots"
+replace.find_spots = "/dls/science/users/mep23677/quickening/target/release/quicken find_spots imported.expt nproc={nproc}"
+to = "index"
 
 [tests.quicken-rot-merge]
 description = "quicken merge in place of dials.merge"

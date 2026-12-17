@@ -185,10 +185,17 @@ print("HDRBENCH_PROBE" + json.dumps(out))
 
 def build_info(name: str, setup: str, env: dict[str, str]) -> dict:
     info: dict = {"name": name, "setup": setup}
-    py = shutil.which("dials.python", path=env.get("PATH", ""))
+    path = env.get("PATH", "")
+    py = shutil.which("dials.python", path=path)
+    if not py:
+        # Source/conda builds (e.g. ../dials) have no dials.python wrapper: their
+        # environment's own python3, next to dials.version, is the DIALS python.
+        dv = shutil.which("dials.version", path=path)
+        cand = os.path.join(os.path.dirname(dv), "python3") if dv else None
+        py = cand if cand and os.access(cand, os.X_OK) else None
     info["dials_python"] = py
     if not py:
-        info["error"] = "dials.python not found on PATH after setup"
+        info["error"] = "neither dials.python nor a python3 next to dials.version on PATH after setup"
         return info
     try:
         p = subprocess.run([py, "-c", _BUILD_PROBE], env=env, capture_output=True, text=True, timeout=300)

@@ -32,6 +32,33 @@ repository publishes its own checksums they are checked too: Zenodo md5 during t
 SBGrid `files.sha` (SHA-1) on disk. `./bench manifest [DATASET] --overwrite` rewrites a manifest
 from the data on disk.
 
+### NXmx copies
+
+```
+./bench convert                  # every dataset (or name some) -> <data_root>/<D>_NXS
+./bench baseline $(./bench datasets --nxs --names)
+```
+
+`bench convert` gives each dataset an NXmx version, dataset `<D>_NXS`, so tools that read only
+NXmx can run on all of them. Every sweep becomes its own `<D>_NXS/data/<D>_<k>.nxs`:
+
+* data already NXmx (dxtbx reads it with a `FormatNXmx` class) is used as it is: `<D>_NXS`
+  points at the original files;
+* HDF5 whose frames can be used as they are (whole-frame chunks, u16/u32 pixels, no filter or
+  bitshuffle/LZ4), e.g. Eiger files that are not quite NXmx (36GK): a new master holding
+  dxtbx's models of the sweep, with `entry/data/data` a virtual dataset over the original data
+  files (relative paths; nothing is copied);
+* everything else (CBF, SMV, ...): every image is read through dxtbx and written as
+  bitshuffle/LZ4, in parallel (`--nproc`, `--compression`).
+
+The masters hold dxtbx's view of the data (geometry, scan, trusted range, and the static mask as
+`pixel_mask`), so they import as the originals do. Conversion uses the build in
+`[defaults] convert_build`, which needs dxtbx's NXmxWriter with `compression=bslz4` and `nproc`
+(dxtbx branch `nxmx-writer-bslz4`). `<D>_NXS/convert.json` records what was done (mode per sweep,
+source files, timings, sizes, build, dxtbx commit); its presence is what makes `<D>_NXS` a
+dataset for every other command, with `<D>`'s approach and arguments. `--force` converts again.
+`bench datasets` lists them; warming the page cache also reads the files a linked master points at.
+
 ## Concepts
 
 | | |
@@ -41,6 +68,9 @@ from the data on disk.
 | **dataset** | `<data_root>/<NAME>/data`; `import = "auto"` applies the HDRMX benchmark's fixed input rule. Extra per-step args: `args.integrate = "..."`. |
 | **baseline run** | one approach on one dataset with one build on one host at one `nproc`. Repeat with `--repeat N`: reports use medians. |
 | **test** | replaces one or more steps (`replace.<step> = "cmd"`) and runs `from`..`to` on top of a baseline run: earlier outputs are symlinked from the baseline, later steps rerun with the approach's own commands so effects propagate. Each step's outputs are compared with the same files of the baseline. A test with only `build`/`from`/`to` compares builds. Ad hoc: `./bench test --name X --replace 'find_spots=mxi ...' --to index 6DKM`. |
+
+Named sets of datasets go in `[sets]` in bench.toml (e.g. `hdrmx-15-entry-subset`, the 15 rotation
+datasets of dials/dials#3360); a set's name works wherever a command takes datasets.
 
 Placeholders in commands: `{nproc}`, `{import_args}`, `{data}`, `{dataset}`.
 

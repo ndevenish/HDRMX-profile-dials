@@ -149,15 +149,15 @@ def warm_cache(cfg: Config, dataset: str) -> dict:
     """Read every file of the dataset once so steps start from a warm page cache
     (reproducible timings; a dataset larger than free RAM cannot be fully cached)."""
     t0, n, nbytes = time.monotonic(), 0, 0
-    for dp, _, fn in os.walk(cfg.data_dir(dataset), followlinks=True):
-        for f in fn:
-            try:
-                with open(os.path.join(dp, f), "rb", buffering=0) as fh:
-                    while blk := fh.read(1 << 24):
-                        nbytes += len(blk)
-                n += 1
-            except OSError:
-                pass
+    files = [os.path.join(dp, f) for dp, _, fn in os.walk(cfg.data_dir(dataset), followlinks=True) for f in fn]
+    for path in files + cfg.extra_files(dataset):
+        try:
+            with open(path, "rb", buffering=0) as fh:
+                while blk := fh.read(1 << 24):
+                    nbytes += len(blk)
+            n += 1
+        except OSError:
+            pass
     r = {"files": n, "bytes": nbytes, "seconds": round(time.monotonic() - t0, 1)}
     log(f"  warmed page cache: {n} files, {nbytes / 1e9:.1f} GB in {r['seconds']} s")
     return r
@@ -262,7 +262,7 @@ def run_test(cfg: Config, args) -> list[str]:
     name = args.test or args.name
     if not name:
         raise ConfigError("give a test name (from bench.toml) or --name with --replace")
-    datasets = args.datasets or tdef.get("datasets") or cfg.dataset_names()
+    datasets = args.datasets or cfg.expand_sets(tdef.get("datasets") or []) or cfg.dataset_names()
     out = []
     for ds in datasets:
         for rep in range(args.repeat):
