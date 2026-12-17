@@ -173,6 +173,7 @@ args.ssx_index = "unit_cell=95.414,95.414,95.414,90,90,90 space_group=P213"
 # Named groups of datasets: give a set's name wherever a command takes datasets.
 [sets]
 hdrmx-15-entry-subset = ["6DKM", "9RP2", "1VQR", "7PD5", "5SP6", "9CN2", "8BXT", "5K7M", "9PBX", "9XYK", "9HG3", "9S04", "3OUT", "36GK", "6NKQ"]  # the rotation datasets of dials/dials#3360
+hdrmx-nxs-subset = ["8BXT", "9S04", "9XYK"]
 
 # ---------------------------------------------------------------- tests
 # A test replaces one or more steps of a dataset's approach and runs on top of
