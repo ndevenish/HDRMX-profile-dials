@@ -99,8 +99,8 @@ VERDICTS = {"identical", "equivalent", "minor", "different", "missing", "error"}
 
 HTML_HEAD = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>hdrbench report</title><style>
-:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--rule:#e1e0d9;--good:#006300;--bad:#d03b3b;--warn:#9a6700}
-@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--rule:#2c2c2a;--good:#0ca30c;--warn:#fab219}}
+:root{--bg:#fcfcfb;--panel:#f5f5f2;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--rule:#e1e0d9;--good:#006300;--bad:#d03b3b;--warn:#9a6700}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--panel:#212120;--ink:#f0efec;--ink2:#c3c2b7;--rule:#2c2c2a;--good:#0ca30c;--warn:#fab219}}
 body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);margin:16px auto;max-width:1500px;padding:0 16px}
 h1{font-size:22px}h2{font-size:18px;margin-top:2em;border-bottom:1px solid var(--rule);padding-bottom:4px}h3{font-size:15px;margin-top:1.4em}
 table{border-collapse:collapse;margin:6px 0 12px;font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
@@ -111,6 +111,16 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right}tr.base td{color:var(
 details{margin:4px 0 4px 4px}summary{cursor:pointer;padding:2px 0}details details{margin-left:18px}
 dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;color:var(--ink2)}dl.kv dt{font-weight:600}dl.kv dd{margin:0}
 p.note{color:var(--muted);font-size:12.5px}nav a{margin-right:12px}
+nav button{font:inherit;font-size:12.5px;color:var(--ink2);background:none;border:1px solid var(--rule);border-radius:5px;padding:1px 8px;margin-right:6px;cursor:pointer}
+details.grp{margin:16px 0;padding:0 16px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--panel)}
+details.grp>summary{list-style:none;display:flex;align-items:baseline;gap:10px;padding:10px 0 9px}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-3px) rotate(-45deg);transition:transform .12s;margin-right:2px}
+details.grp:not([open]){padding-bottom:0}
+details.grp[open]>summary::before{transform:translateY(-5px) rotate(45deg)}
+details.grp[open]>summary{border-bottom:1px solid var(--rule);margin-bottom:6px}
+details.grp>summary h2{margin:0;border:0;padding:0;display:inline}
+details.grp>summary .gsum{color:var(--muted);font-size:12.5px}
 </style></head><body>
 """
 
@@ -311,17 +321,35 @@ def full_report(cfg, args) -> str:
 
         doc.h(2, "Overview")
         doc.p("Baseline (grey) against each test, one row per dataset. Pipeline values are for the whole pipeline "
-              "with the test applied (its steps replace the baseline's). Hover a row for the numbers.", "note")
+              "with the test applied (its steps replace the baseline's). Hover a point or legend key to pick out "
+              "that series in every row, with the point's value; click to keep it picked out.", "note")
         try:
             doc.out.append('<div class="dumbbell">' + render_dumbbell(cfg, args, groups) + "</div>")
         except SystemExit as e:
             doc.p(f"(no overview chart: {e})", "note")
     if args.format == "html" and len(groups) > 1:
-        doc.out.append("<nav>" + "".join(f'<a href="#g{i}">{html.escape(g["dataset"])}</a>' for i, g in enumerate(groups)) + "</nav>")
+        doc.out.append("<nav>" + "".join(f'<a href="#g{i}">{html.escape(g["dataset"])}</a>' for i, g in enumerate(groups))
+                       + ' <button type="button" data-grp="1">Expand all</button><button type="button" data-grp="0">Collapse all</button></nav>')
+    if args.format == "html":
+        # per-dataset panels: the buttons above open or close them all; following a link to one opens it
+        doc.out.append("""<script>(function(){
+function openFor(h){var t=h&&document.getElementById(h.slice(1));var d=t&&t.closest('details.grp');if(d)d.open=true;}
+document.addEventListener('click',function(e){var b=e.target.closest('button[data-grp]');
+ if(b){document.querySelectorAll('details.grp').forEach(function(d){d.open=b.getAttribute('data-grp')==='1';});return;}
+ var a=e.target.closest('a[href^="#"]');if(a)openFor(a.getAttribute('href'));});
+window.addEventListener('hashchange',function(){openFor(location.hash);});openFor(location.hash);
+})();</script>""")
 
     for gi, g in enumerate(groups):
         base_run = con.execute("SELECT * FROM runs WHERE run_id=?", (g["baseline_runs"][-1],)).fetchone()
-        doc.h(2, f"{g['dataset']} — {g['host']}, {g['build']}, nproc {g['nproc']}", f"g{gi}")
+        heading = f"{g['dataset']} — {g['host']}, {g['build']}, nproc {g['nproc']}"
+        if doc.fmt == "html":
+            # one collapsible panel per dataset (open by default), so each ends visibly
+            nt = len(g["tests"])
+            doc.out.append(f'<details class="grp" open id="g{gi}"><summary><h2>{html.escape(heading)}</h2>'
+                           f'<span class="gsum">{nt} test{"s" if nt != 1 else ""}</span></summary>')
+        else:
+            doc.h(2, heading, f"g{gi}")
         run = json.load(open(db.run_path(cfg.results, base_run["run_id"]) + "/run.json"))
         h = run["host"]
         warm = run.get("warm_cache")
@@ -373,4 +401,6 @@ def full_report(cfg, args) -> str:
                 if st:
                     _stats_table(doc, json.loads(st[0]["details"] or "{}"))
                 doc.end_details()
+        if doc.fmt == "html":
+            doc.out.append("</details>")
     return doc.text()
