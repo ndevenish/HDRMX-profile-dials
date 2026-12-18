@@ -43,7 +43,7 @@ CSS = (
 text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .row:hover .hl{fill:rgba(11,11,11,0.04)}.hl{fill:transparent}
 .pt,.lg{cursor:pointer}.pt{transition:r .08s,opacity .08s}.lg{transition:opacity .08s}
-.panel.sel .pt:not(.on){opacity:.22}.panel.sel .lg:not(.on){opacity:.4}.panel.sel .conn{opacity:.45}
+.panel.sel .pt:not(.on){opacity:.4}.panel.sel .lg:not(.on){opacity:.55}.panel.sel .conn{opacity:.6}
 .pt.on{r:8}.pt.hov{r:9.5}.lg.pin text{text-decoration:underline}
 .v.on{font-weight:700}.v.on:not([class*=" d"]){fill:#0b0b0b}
 .tip rect{fill:#fcfcfb;stroke:#c3c2b7}.tip text{fill:#0b0b0b}
