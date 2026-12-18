@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>hdrbench report</title><style>
-:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--rule:#e1e0d9;--good:#006300;--bad:#d03b3b;--warn:#9a6700}
-@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--rule:#2c2c2a;--good:#0ca30c;--warn:#fab219}}
+:root{--bg:#fcfcfb;--panel:#f5f5f2;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--rule:#e1e0d9;--good:#006300;--bad:#d03b3b;--warn:#9a6700}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--panel:#212120;--ink:#f0efec;--ink2:#c3c2b7;--rule:#2c2c2a;--good:#0ca30c;--warn:#fab219}}
 body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);margin:16px auto;max-width:1500px;padding:0 16px}
 h1{font-size:22px}h2{font-size:18px;margin-top:2em;border-bottom:1px solid var(--rule);padding-bottom:4px}h3{font-size:15px;margin-top:1.4em}
 table{border-collapse:collapse;margin:6px 0 12px;font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
@@ -12,6 +12,16 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right}tr.base td{color:var(
 details{margin:4px 0 4px 4px}summary{cursor:pointer;padding:2px 0}details details{margin-left:18px}
 dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;color:var(--ink2)}dl.kv dt{font-weight:600}dl.kv dd{margin:0}
 p.note{color:var(--muted);font-size:12.5px}nav a{margin-right:12px}
+nav button{font:inherit;font-size:12.5px;color:var(--ink2);background:none;border:1px solid var(--rule);border-radius:5px;padding:1px 8px;margin-right:6px;cursor:pointer}
+details.grp{margin:16px 0;padding:0 16px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--panel)}
+details.grp>summary{list-style:none;display:flex;align-items:baseline;gap:10px;padding:10px 0 9px}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-3px) rotate(-45deg);transition:transform .12s;margin-right:2px}
+details.grp:not([open]){padding-bottom:0}
+details.grp[open]>summary::before{transform:translateY(-5px) rotate(45deg)}
+details.grp[open]>summary{border-bottom:1px solid var(--rule);margin-bottom:6px}
+details.grp>summary h2{margin:0;border:0;padding:0;display:inline}
+details.grp>summary .gsum{color:var(--muted);font-size:12.5px}
 .s0{stroke:#2a78d6}.k0{background:#2a78d6}
 .s1{stroke:#eb6834}.k1{background:#eb6834}
 .s2{stroke:#1baf7a}.k2{background:#1baf7a}
@@ -33,10 +43,10 @@ p.note{color:var(--muted);font-size:12.5px}nav a{margin-right:12px}
 .tstip b{font-weight:600;color:var(--ink)}.tstip div{white-space:nowrap;color:var(--ink2)}
 </style></head><body>
 <h1>hdrbench report</h1>
-<p class="note">Generated 2026-12-18 19:51 from /scratch2/mep23677/hdrmx/results</p>
+<p class="note">Generated 2026-12-18 20:20 from /scratch2/mep23677/hdrmx/results</p>
 <p class="note">Times and memory are medians over repeated runs (n). Peak PSS = peak summed proportional set size of the step&#x27;s whole process tree (shared pages split between processes); Σ RSS double-counts shared pages; Largest proc = max RSS of a single process. read()/write() bytes go through system calls (rchar/wchar, includes cached reads); Disk read/write reach block storage (often 0 on network filesystems). * = replaced step. Verdicts: identical (bitwise) &lt; equivalent (≤1e-6 relative, ≤1e-3 σ) &lt; minor (≥99.5% rows match, median ≤0.05 σ) &lt; different.</p>
 <h2>Overview</h2>
-<p class="note">Baseline (grey) against each test, one row per dataset. Pipeline values are for the whole pipeline with the test applied (its steps replace the baseline&#x27;s). Hover a row for the numbers.</p>
+<p class="note">Baseline (grey) against each test, one row per dataset. Pipeline values are for the whole pipeline with the test applied (its steps replace the baseline&#x27;s). Hover a point or legend key to pick out that series in every row, with the point&#x27;s value; click to keep it picked out.</p>
 <div class="dumbbell"><svg xmlns="http://www.w3.org/2000/svg" width="780" height="3720" viewBox="0 0 780 3720" style="max-width:100%;height:auto" role="img" aria-label="Baseline versus test per dataset"><style>.d0{fill:#2a78d6}.d1{fill:#eb6834}.d2{fill:#1baf7a}.d3{fill:#eda100}.d4{fill:#e87ba4}.d5{fill:#008300}.d6{fill:#6250d6}.d7{fill:#e34948}@media (prefers-color-scheme:dark){.d0{fill:#3987e5}.d1{fill:#d95926}.d2{fill:#199e70}.d3{fill:#c98500}.d4{fill:#d55181}.d5{fill:#0ca30c}.d6{fill:#9085e9}.d7{fill:#e66767}}
 .bg{fill:#fcfcfb}.ink{fill:#0b0b0b}.ink2{fill:#52514e}.muted{fill:#898781}.grid{stroke:#e1e0d9}.axis{stroke:#c3c2b7}
 .bdot{fill:#a9a8a1}.conn{stroke:#c3c2b7}
@@ -441,8 +451,15 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 });
 })();]]></script></svg>
 </div>
-<nav><a href="#g0">6DKM</a><a href="#g1">9RP2</a><a href="#g2">1VQR</a><a href="#g3">7PD5</a><a href="#g4">5SP6</a><a href="#g5">9CN2</a><a href="#g6">8BXT</a><a href="#g7">5K7M</a><a href="#g8">9PBX</a><a href="#g9">9XYK</a><a href="#g10">9HG3</a><a href="#g11">9S04</a><a href="#g12">3OUT</a><a href="#g13">36GK</a><a href="#g14">6NKQ</a></nav>
-<h2 id="g0">6DKM — ws448, hdrmx_dev, nproc 14</h2>
+<nav><a href="#g0">6DKM</a><a href="#g1">9RP2</a><a href="#g2">1VQR</a><a href="#g3">7PD5</a><a href="#g4">5SP6</a><a href="#g5">9CN2</a><a href="#g6">8BXT</a><a href="#g7">5K7M</a><a href="#g8">9PBX</a><a href="#g9">9XYK</a><a href="#g10">9HG3</a><a href="#g11">9S04</a><a href="#g12">3OUT</a><a href="#g13">36GK</a><a href="#g14">6NKQ</a> <button type="button" data-grp="1">Expand all</button><button type="button" data-grp="0">Collapse all</button></nav>
+<script>(function(){
+function openFor(h){var t=h&&document.getElementById(h.slice(1));var d=t&&t.closest('details.grp');if(d)d.open=true;}
+document.addEventListener('click',function(e){var b=e.target.closest('button[data-grp]');
+ if(b){document.querySelectorAll('details.grp').forEach(function(d){d.open=b.getAttribute('data-grp')==='1';});return;}
+ var a=e.target.closest('a[href^="#"]');if(a)openFor(a.getAttribute('href'));});
+window.addEventListener('hashchange',function(){openFor(location.hash);});openFor(location.hash);
+})();</script>
+<details class="grp" open id="g0"><summary><h2>6DKM — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 1.94, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>template=/scratch2/mep23677/hdrmx/6DKM/data/DHD131_6dkm/data/Pin4_1_#####.img</dd><dt>baseline runs</dt><dd>20261217-173935-ws448-6DKM-base</dd><dt>page cache</dt><dd>warmed: 3.9 GB in 19.5 s</dd></dl>
 <h3>Performance (baseline total 154 s wall, 787 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -887,7 +904,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">2.18</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[0.42086, 0.03906]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g1">9RP2 — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g1"><summary><h2>9RP2 — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 4.72, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>template=/scratch2/mep23677/hdrmx/9RP2/data/7ao0/data/CotB2_F105A_05_1_####.cbf</dd><dt>baseline runs</dt><dd>20261217-174229-ws448-9RP2-base</dd><dt>page cache</dt><dd>warmed: 4.5 GB in 55.3 s</dd></dl>
 <h3>Performance (baseline total 142 s wall, 579 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -1327,7 +1345,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">1.65</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[0.6216, 0.07997]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g2">1VQR — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g2"><summary><h2>1VQR — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 4.07, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>template=/scratch2/mep23677/hdrmx/1VQR/data/12547_5_###.img template=/scratch2/mep23677/hdrmx/1VQR/data/12547_6_###.img</dd><dt>baseline runs</dt><dd>20261217-174546-ws448-1VQR-base</dd><dt>page cache</dt><dd>warmed: 4.5 GB in 27.2 s</dd></dl>
 <h3>Performance (baseline total 160 s wall, 471 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -1777,7 +1796,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">2.07</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[0.56875, 0.00855]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g3">7PD5 — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g3"><summary><h2>7PD5 — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 3.40, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>template=/scratch2/mep23677/hdrmx/7PD5/data/GPGS01-GPGS02_w1_1_####.cbf</dd><dt>baseline runs</dt><dd>20261217-174853-ws448-7PD5-base</dd><dt>page cache</dt><dd>warmed: 14.9 GB in 145.6 s</dd></dl>
 <h3>Performance (baseline total 263 s wall, 1596 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -2217,7 +2237,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">1.83</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[0.90583, 0.02302]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g4">5SP6 — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g4"><summary><h2>5SP6 — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 4.69, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>template=/scratch2/mep23677/hdrmx/5SP6/data/5sp6/data/FRS003_09_1_#####.cbf</dd><dt>baseline runs</dt><dd>20261217-175542-ws448-5SP6-base</dd><dt>page cache</dt><dd>warmed: 5.6 GB in 53.8 s</dd></dl>
 <h3>Performance (baseline total 491 s wall, 2732 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -2629,7 +2650,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">1.04</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[3.99573, 0.01407]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g5">9CN2 — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g5"><summary><h2>9CN2 — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 2.14, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>template=/scratch2/mep23677/hdrmx/9CN2/data/9cn2/data/D2_1_3_#####.cbf</dd><dt>baseline runs</dt><dd>20261217-180447-ws448-9CN2-base</dd><dt>page cache</dt><dd>warmed: 2.2 GB in 29.0 s</dd></dl>
 <h3>Performance (baseline total 664 s wall, 1651 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -3069,7 +3091,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">2.43</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[0.89382, 0.06484]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g6">8BXT — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g6"><summary><h2>8BXT — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 1.81, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>/scratch2/mep23677/hdrmx/8BXT/data/dls/i04/data/2022/mx26803-42/FP_variant/a2/a2_2.nxs</dd><dt>baseline runs</dt><dd>20261217-181621-ws448-8BXT-base</dd><dt>page cache</dt><dd>warmed: 4.2 GB in 21.2 s</dd></dl>
 <h3>Performance (baseline total 605 s wall, 2624 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -3475,7 +3498,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">1.46</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[0.78192, 0.03463]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g7">5K7M — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g7"><summary><h2>5K7M — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 1.69, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>template=/scratch2/mep23677/hdrmx/5K7M/data/ap13o_#####.cbf</dd><dt>baseline runs</dt><dd>20261217-182647-ws448-5K7M-base</dd><dt>page cache</dt><dd>warmed: 6.2 GB in 58.9 s</dd></dl>
 <h3>Performance (baseline total 1049 s wall, 2381 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -3919,7 +3943,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">1.46</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[1.4898, 0.02687]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g8">9PBX — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g8"><summary><h2>9PBX — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 1.45, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>template=/scratch2/mep23677/hdrmx/9PBX/data/F102AVOC10_1_real_4_#####.cbf</dd><dt>baseline runs</dt><dd>20261217-184514-ws448-9PBX-base</dd><dt>page cache</dt><dd>warmed: 32.7 GB in 186.1 s</dd></dl>
 <h3>Performance (baseline total 696 s wall, 3919 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -4352,7 +4377,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">1.59</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[3.2502, 0.00562]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g9">9XYK — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g9"><summary><h2>9XYK — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 4.81, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>/scratch2/mep23677/hdrmx/9XYK/data/PREP_JP717_H12_2d_3668_master.h5</dd><dt>baseline runs</dt><dd>20261217-185957-ws448-9XYK-base</dd><dt>page cache</dt><dd>warmed: 3.4 GB in 22.6 s</dd></dl>
 <h3>Performance (baseline total 970 s wall, 5311 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -4792,7 +4818,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">1.86</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[0.636, 0.09812]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g10">9HG3 — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g10"><summary><h2>9HG3 — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 2.74, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>template=/scratch2/mep23677/hdrmx/9HG3/data/nnnn_9hg3/data/9HG3_1_####.cbf</dd><dt>baseline runs</dt><dd>20261217-191630-ws448-9HG3-base</dd><dt>page cache</dt><dd>warmed: 22.4 GB in 220.8 s</dd></dl>
 <h3>Performance (baseline total 1595 s wall, 8624 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -5230,7 +5257,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">2.17</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[0.87905, 0.03557]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g11">9S04 — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g11"><summary><h2>9S04 — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 1.19, 60 GiB available, 2 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>/scratch2/mep23677/hdrmx/9S04/data/PYCR1-H9_1_master.h5</dd><dt>baseline runs</dt><dd>20261217-194646-ws448-9S04-base</dd><dt>page cache</dt><dd>warmed: 13.0 GB in 74.6 s</dd></dl>
 <h3>Performance (baseline total 1798 s wall, 6825 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -5635,7 +5663,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">1.42</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[0.89891, 0.03652]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g12">3OUT — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g12"><summary><h2>3OUT — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 1.97, 60 GiB available, 1 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>template=/scratch2/mep23677/hdrmx/3OUT/data/IDP00335_3out/data/anomalous_IDP00335-1.### template=/scratch2/mep23677/hdrmx/3OUT/data/IDP00335_3out/data/anomalous_IDP00335-1a.### template=/scratch2/mep23677/hdrmx/3OUT/data/IDP00335_3out/data/non-anomalous_IDP00335-1.### template=/scratch2/mep23677/hdrmx/3OUT/data/IDP00335_3out/data/non-anomalous_IDP00335-1b.###</dd><dt>baseline runs</dt><dd>20261217-201759-ws448-3OUT-base</dd><dt>page cache</dt><dd>warmed: 32.2 GB in 171.7 s</dd></dl>
 <h3>Performance (baseline total 2365 s wall, 6427 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -6094,7 +6123,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">1.31</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[1.65276, 0.06259]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g13">36GK — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g13"><summary><h2>36GK — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 1.23, 60 GiB available, 1 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>/scratch2/mep23677/hdrmx/36GK/data/CLS-0074_5-3_36GK/data/CLS-0074_5-1_master.h5 /scratch2/mep23677/hdrmx/36GK/data/CLS-0074_5-3_36GK/data/CLS-0074_5-3_master.h5</dd><dt>baseline runs</dt><dd>20261217-210016-ws448-36GK-base</dd><dt>page cache</dt><dd>warmed: 16.5 GB in 84.7 s</dd></dl>
 <h3>Performance (baseline total 2392 s wall, 11365 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -6519,7 +6549,8 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>auto_d_min</td><td class="n">2.08</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[1.68472, 0.05406]</td><td class="n">null</td><td class="n"></td></tr></table>
 </details>
-<h2 id="g14">6NKQ — ws448, hdrmx_dev, nproc 14</h2>
+</details>
+<details class="grp" open id="g14"><summary><h2>6NKQ — ws448, hdrmx_dev, nproc 14</h2><span class="gsum">9 tests</span></summary>
 <dl class="kv"><dt>host</dt><dd>ws448.diamond.ac.uk: Intel(R) Xeon(R) W-2275 CPU @ 3.30GHz, 14 cores / 28 threads, 62 GiB, Red Hat Enterprise Linux 8.10 (Ootpa), kernel 4.18.0-553.182.1.el8_10.x86_64, governor performance</dd><dt>cpu detail</dt><dd>x86_64, max 4800 MHz, SMT on, L1d 32K L1i 32K L2 1024K L3 19712K, avx2 avx512f, 1 NUMA node(s), swap 8 GiB</dd><dt>at start</dt><dd>load 2.13, 60 GiB available, 1 user(s) logged in</dd><dt>build</dt><dd>hdrmx_dev: DIALS 3.dev.1590-gac15cbd8d [source /scratch2/mep23677/hdrmx/dials/dials]</dd><dt>approach</dt><dd>rotation</dd><dt>import</dt><dd>template=/scratch2/mep23677/hdrmx/6NKQ/data/6nkq/data/blac21_1_#####.cbf template=/scratch2/mep23677/hdrmx/6NKQ/data/6nkq/data/blac21_2_#####.cbf template=/scratch2/mep23677/hdrmx/6NKQ/data/6nkq/data/blac21_3_#####.cbf template=/scratch2/mep23677/hdrmx/6NKQ/data/6nkq/data/blac21_4_#####.cbf template=/scratch2/mep23677/hdrmx/6NKQ/data/6nkq/data/blac21_5_#####.cbf template=/scratch2/mep23677/hdrmx/6NKQ/data/6nkq/data/blac21_6_#####.cbf template=/scratch2/mep23677/hdrmx/6NKQ/data/6nkq/data/blac21_7_#####.cbf</dd><dt>baseline runs</dt><dd>20261217-214133-ws448-6NKQ-base</dd><dt>page cache</dt><dd>warmed: 45.3 GB in 437.2 s</dd></dl>
 <h3>Performance (baseline total 7890 s wall, 22900 s CPU)</h3>
 <table><tr><th>Step</th><th>Variant</th><th>Wall s</th><th>Δ wall</th><th>Speedup</th><th>User s</th><th>Sys s</th><th>Busy cores</th><th>Peak PSS</th><th>Δ PSS</th><th>Σ RSS</th><th>Largest proc</th><th>read() bytes</th><th>write() bytes</th><th>Disk read</th><th>Disk write</th><th>n</th></tr>
@@ -6927,6 +6958,7 @@ svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closes
 <tr><td>n_unique_outer</td><td class="n">222</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>auto_d_min</td><td class="n">1.43</td><td class="n"></td><td class="n"></td></tr>
 <tr><td>error_model</td><td class="n">[9.94949, 0.01079]</td><td class="n">null</td><td class="n"></td></tr></table>
+</details>
 </details><script>
 (function(){
 const tip=document.createElement('div');tip.className='tstip';document.body.appendChild(tip);
