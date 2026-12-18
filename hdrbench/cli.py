@@ -122,6 +122,8 @@ def main(argv=None):
     _report_filters(p)
     p.add_argument("--chart", action="append", metavar="METRIC[:STEP]",
                    help="overview dumbbell charts (HTML; default: wall and mem:integrate)")
+    p.add_argument("--scale", choices=["auto", "log", "linear"], default="auto",
+                   help="dumbbell value axis: log, linear, or auto (log when a chart's values span more than 10x)")
     p.add_argument("--format", choices=["html", "md"], default="html")
     p.add_argument("-o", "--output")
 
@@ -131,6 +133,8 @@ def main(argv=None):
     p.add_argument("--chart", action="append", metavar="METRIC[:STEP]",
                    help="wall, cpu, mem, read, write or dram, optionally for one step (repeatable; "
                         "default: wall and mem:integrate)")
+    p.add_argument("--scale", choices=["auto", "log", "linear"], default="auto",
+                   help="dumbbell value axis: log, linear, or auto (log when a chart's values span more than 10x)")
 
     p = sub.add_parser("hosts", help="baseline timings across hosts/builds side by side")
     _report_filters(p)
