@@ -10,8 +10,10 @@ their baseline values (sums for time/I/O, maximum for memory).
 The value axis is linear, or logarithmic where a chart's values span more than LOG_SPAN
 (10x), so a given speedup is the same distance on every row (--scale auto|log|linear).
 Each chart's legend lists only the baseline and tests it has values for, coloured in that
-order, so every series in a chart has a key and a colour of its own. Hovering a point shows
-its series and value, and picks out that value in the row's labels on the right.
+order, so every series in a chart has a key and a colour of its own. Hovering a point or a
+legend key picks out its series in every row (points enlarged, the rest faded, its values
+bold in the right-hand labels), with a tooltip for a point; clicking pins the series until
+clicked again (or the chart's background).
 """
 
 from __future__ import annotations
@@ -40,7 +42,10 @@ CSS = (
 .bdot{fill:#a9a8a1}.conn{stroke:#c3c2b7}
 text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .row:hover .hl{fill:rgba(11,11,11,0.04)}.hl{fill:transparent}
-.pt{cursor:default;transition:r .08s}.pt.on{r:8.5}.v.on{font-weight:700}.v.on:not([class*=" d"]){fill:#0b0b0b}
+.pt,.lg{cursor:pointer}.pt{transition:r .08s,opacity .08s}.lg{transition:opacity .08s}
+.panel.sel .pt:not(.on){opacity:.22}.panel.sel .lg:not(.on){opacity:.4}.panel.sel .conn{opacity:.45}
+.pt.on{r:8}.pt.hov{r:9.5}.lg.pin text{text-decoration:underline}
+.v.on{font-weight:700}.v.on:not([class*=" d"]){fill:#0b0b0b}
 .tip rect{fill:#fcfcfb;stroke:#c3c2b7}.tip text{fill:#0b0b0b}
 @media (prefers-color-scheme:dark){.bg{fill:#1a1a19}.ink{fill:#f0efec}.ink2{fill:#c3c2b7}.grid{stroke:#2c2c2a}
 .axis{stroke:#383835}.bdot{fill:#6d6c66}.tip rect{fill:#1a1a19;stroke:#4a4945}.tip text{fill:#f0efec}
@@ -57,13 +62,24 @@ var s=document.currentScript,svg=s&&s.closest?s.closest('svg'):document.document
 if(!svg||svg.__db)return;svg.__db=1;
 var tip=svg.querySelector('g.tip'),tr=tip.querySelector('rect'),tt=tip.querySelector('text'),NS='http://www.w3.org/2000/svg';
 svg.querySelectorAll('circle.pt').forEach(function(c){var t=c.querySelector('title');if(t){c.setAttribute('data-tip',t.textContent);t.remove();}});
-function clear(){svg.querySelectorAll('.on').forEach(function(e){e.classList.remove('on');});svg.querySelectorAll('tspan.v').forEach(function(e){e.setAttribute('class','v');});tip.setAttribute('visibility','hidden');}
-svg.addEventListener('mouseover',function(e){
- var c=e.target.closest&&e.target.closest('circle.pt');if(!c)return;clear();
- var k=c.getAttribute('data-k'),row=c.closest('g.row');c.classList.add('on');
- var v=row.querySelector('tspan.v[data-k="'+k+'"]');
- if(v){v.classList.add('on');var col=c.getAttribute('class').split(' ').filter(function(x){return /^d[0-9]+$/.test(x);})[0];
-  v.setAttribute('class','v on'+(col?' '+col:''));}
+function colourOf(el){return (el.getAttribute('class')||'').split(' ').filter(function(x){return /^(d[0-9]+|bdot)$/.test(x);})[0];}
+// show series k (or none) in a panel; pin is what it falls back to when the pointer leaves
+function show(panel,k){
+ panel.querySelectorAll('.on').forEach(function(e){e.classList.remove('on');});
+ panel.querySelectorAll('tspan.v').forEach(function(e){e.setAttribute('class','v');});
+ panel.classList.toggle('sel',k!=null);
+ if(k==null)return;
+ var col=null;
+ panel.querySelectorAll('[data-k="'+k+'"]').forEach(function(e){
+  if(e.matches('circle.pt')){e.classList.add('on');col=col||colourOf(e);}
+  else if(e.matches('.lg'))e.classList.add('on');});
+ col=col==='bdot'?null:col;
+ panel.querySelectorAll('tspan.v[data-k="'+k+'"]').forEach(function(e){e.setAttribute('class','v on'+(col?' '+col:''));});
+}
+function pinOf(p){return p.hasAttribute('data-pin')?p.getAttribute('data-pin'):null;}
+function hideTip(){tip.setAttribute('visibility','hidden');svg.querySelectorAll('.hov').forEach(function(e){e.classList.remove('hov');});}
+function showTip(c){
+ c.classList.add('hov');
  while(tt.firstChild)tt.removeChild(tt.firstChild);
  c.getAttribute('data-tip').split('\\n').forEach(function(line,i){var ts=document.createElementNS(NS,'tspan');
   ts.setAttribute('x',0);ts.setAttribute('dy',i?'1.35em':0);if(i)ts.setAttribute('font-weight','600');ts.textContent=line;tt.appendChild(ts);});
@@ -73,9 +89,19 @@ svg.addEventListener('mouseover',function(e){
  if(y+bb.y-p<4)y=cy+16-bb.y+p;
  tt.setAttribute('transform','translate('+x+','+y+')');
  tr.setAttribute('x',x+bb.x-p);tr.setAttribute('y',y+bb.y-p);tr.setAttribute('width',bb.width+2*p);tr.setAttribute('height',bb.height+2*p);
+}
+function target(e){return e.target.closest&&e.target.closest('circle.pt,g.lg');}
+svg.addEventListener('mouseover',function(e){var t=target(e);if(!t)return;
+ hideTip();show(t.closest('g.panel'),t.getAttribute('data-k'));if(t.matches('circle.pt'))showTip(t);});
+svg.addEventListener('mouseout',function(e){var t=target(e);if(!t||(e.relatedTarget&&t.contains(e.relatedTarget)))return;
+ hideTip();var p=t.closest('g.panel');show(p,pinOf(p));});
+svg.addEventListener('click',function(e){var p=e.target.closest&&e.target.closest('g.panel');
+ if(!p){svg.querySelectorAll('g.panel').forEach(function(q){q.removeAttribute('data-pin');q.querySelectorAll('.lg.pin').forEach(function(x){x.classList.remove('pin');});show(q,null);});return;}
+ var t=target(e),k=t?t.getAttribute('data-k'):null;
+ p.querySelectorAll('.lg.pin').forEach(function(x){x.classList.remove('pin');});
+ if(k==null||pinOf(p)===k){p.removeAttribute('data-pin');show(p,k);}
+ else{p.setAttribute('data-pin',k);var l=p.querySelector('.lg[data-k="'+k+'"]');if(l)l.classList.add('pin');show(p,k);}
 });
-svg.addEventListener('mouseout',function(e){var c=e.target.closest&&e.target.closest('circle.pt');
- if(c&&!(e.relatedTarget&&c.contains(e.relatedTarget))){clear();}});
 })();"""
 
 
@@ -209,15 +235,18 @@ def _panel(groups, tests, metric, step, y0, width, multi_host, scale="auto"):
     # len(SLOTS) colours, more than any one chart's series), wrapped to the chart's width
     shown = [i for i in range(len(tests)) if any(r[2][i] is not None for r in rows)]
     colour = {i: f"d{k % len(SLOTS)}" for k, i in enumerate(shown)}
-    items = ([("bdot", "Baseline")] if any(r[1] is not None for r in rows) else []) + [
-        (colour[i], tests[i]) for i in shown]
+    # k: the series' index in the right-hand labels (0 baseline, then `shown` from 1), shared by
+    # its legend key, its points and its values, for the hover/pin script
+    items = ([("bdot", "Baseline", 0)] if any(r[1] is not None for r in rows) else []) + [
+        (colour[i], tests[i], k) for k, i in enumerate(shown, 1)]
     lx, ly = 30.0, y0 + 52
-    for cls, txt in items:
+    for cls, txt, k in items:
         w = 34 + 8.2 * len(txt)
         if lx > 30 and lx + w - 20 > width - 24:
             lx, ly = 30.0, ly + 24
-        out.append(f'<circle class="{cls}" cx="{lx}" cy="{ly}" r="6"/>'
-                   f'<text class="ink" x="{lx + 14}" y="{ly + 5}" font-size="14">{html.escape(txt)}</text>')
+        out.append(f'<g class="lg" data-k="{k}"><rect x="{lx - 9}" y="{ly - 11}" width="{w - 14:.0f}" height="22" fill="transparent"/>'
+                   f'<circle class="{cls}" cx="{lx}" cy="{ly}" r="6"/>'
+                   f'<text class="ink" x="{lx + 14}" y="{ly + 5}" font-size="14">{html.escape(txt)}</text></g>')
         lx += w
     top = ly + 22
     bottom = top + row_h * len(rows)
@@ -254,7 +283,7 @@ def _panel(groups, tests, metric, step, y0, width, multi_host, scale="auto"):
         spans = " → ".join(f'<tspan class="v" data-k="{k}">{html.escape(t)}</tspan>' for k, t in enumerate(vals_txt))
         parts.append(f'<text class="ink2" x="{L + pw + 14}" y="{y + 5}" font-size="14">{spans} {html.escape(unit)}</text>')
         out.append(f'<g class="row">{"".join(parts)}</g>')
-    return out, bottom + 62 - y0
+    return ['<g class="panel">', *out, '</g>'], bottom + 62 - y0
 
 
 def render_dumbbell(cfg, args, groups=None) -> str:
