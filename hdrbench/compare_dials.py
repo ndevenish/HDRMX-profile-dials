@@ -222,6 +222,10 @@ def _combine_partials(t):
         mean = np.stack([np.where(tw > 0, gsum(w * xyz[:, k]) / np.where(tw > 0, tw, 1), gsum(xyz[:, k]) / cnt)
                          for k in range(3)], axis=1)
         t["xyzobs.px.value"].set_selected(sel, flex.vec3_double([tuple(r) for r in mean]))
+    for name in [k for k in t.keys() if k.startswith("num_pixels.")]:
+        # the pieces split the shoebox by image, so their pixel counts add
+        c = np.asarray(t[name].as_numpy_array(), float)
+        t[name].set_selected(sel, flex.int(np.rint(gsum(c)).astype(np.int32)))
     if "bbox" in t:
         bb = np.array([tuple(b) for b in t["bbox"]], np.int64).reshape(n, 6)
         out = bb[rows].copy()
