@@ -423,9 +423,21 @@ def compare_stats(a: dict, b: dict) -> dict:
             "summary": "; ".join(parts) if parts else "same log statistics", "base": a, "test": b}
 
 
-def compare_step(cfg: Config, rdir: str, base_dir: str, step: Step, base_rec: dict, rec: dict, cmp_build: Build) -> dict:
+def compare_step(cfg: Config, rdir: str, base_dir: str, step: Step, base_rec: dict, rec: dict, cmp_build: Build,
+                 only: str | None = None) -> dict:
+    """Compare a step's outputs; with only (a glob), compare just the matching files and keep the earlier
+    results for the others."""
     out = os.path.join(rdir, "compare", f"{step.name}.json")
     files = step.outputs
+    kept = []
+    if only:
+        import fnmatch
+
+        files = [f for f in files if fnmatch.fnmatch(f, only)]
+        if not files:
+            return {}
+        if os.path.exists(out):
+            kept = [f for f in _load_json(out).get("files", []) if f["file"] not in files]
     tmp = out + ".files.json"
     res = {"step": step.name, "files": [], "stats": compare_stats(base_rec.get("stats") or {}, rec.get("stats") or {})}
     if files:
@@ -439,6 +451,8 @@ def compare_step(cfg: Config, rdir: str, base_dir: str, step: Step, base_rec: di
         else:
             res["files"] = [{"file": f, "verdict": "error", "summary": "comparator failed",
                              "error": (p.stderr or p.stdout)[-3000:]} for f in files]
+    order = {f: i for i, f in enumerate(step.outputs)}
+    res["files"] = sorted(kept + res["files"], key=lambda f: order.get(f["file"], len(order)))
     res["verdict"] = db.worst([f["verdict"] for f in res["files"]] + ([res["stats"]["verdict"]] if res["stats"] and not res["files"] else []))
     _write_json(out, res)
     for f in res["files"]:
@@ -468,5 +482,6 @@ def recompare(cfg: Config, args) -> None:
         for s in steps:
             if (rdir, s.name) in recs and (base_dir, s.name) in recs:
                 log(f"  {s.name}")
-                compare_step(cfg, rdir, base_dir, s, recs[(base_dir, s.name)], recs[(rdir, s.name)], cmp_build)
+                compare_step(cfg, rdir, base_dir, s, recs[(base_dir, s.name)], recs[(rdir, s.name)], cmp_build,
+                             getattr(args, "files", None))
         _index(cfg, rdir)

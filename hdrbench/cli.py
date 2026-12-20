@@ -60,6 +60,8 @@ def main(argv=None):
     p = sub.add_parser("compare", help="(re)compare test runs against their baselines")
     p.add_argument("runs", nargs="+")
     p.add_argument("--compare-build")
+    p.add_argument("--files", metavar="GLOB",
+                   help="recompare only output files matching this pattern (e.g. '*.expt'); keep the other files' results")
 
     p = sub.add_parser("submit", help="submit a baseline/test command to Slurm (one job per dataset)")
     p.add_argument("--profile", required=True, help="[slurm.<profile>] in bench.toml")

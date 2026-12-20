@@ -364,20 +364,28 @@ def compare_refl(pa, pb):
 
 
 # ---------------------------------------------------------------------- experiments
-def _walk(a, b, path, out, ignore=("identifier", "__id__", "history")):
+def _walk(a, b, path, out, ids=None, ignore=("identifier", "__id__", "history")):
+    """Compare two JSON trees. ids maps the test's experiment identifiers to the baseline's, so dicts keyed by
+    identifier (e.g. scan valid_image_ranges) pair up; such keys show as {id} in paths."""
+    ids = ids or {}
     if isinstance(a, dict) and isinstance(b, dict):
-        for k in set(a) | set(b):
+        bk = {ids.get(k, k): k for k in b}
+        base_ids = set(ids.values())
+        for k in set(a) | set(bk):
             if k in ignore:
                 continue
-            if k not in a or k not in b:
-                out["structure"].append(f"{path}/{k}")
+            p = f"{path}/{'{id}' if k in base_ids else k}"
+            if k not in a:
+                out["structure"].append(("test", p))
+            elif k not in bk:
+                out["structure"].append(("base", p))
             else:
-                _walk(a[k], b[k], f"{path}/{k}", out)
+                _walk(a[k], b[bk[k]], p, out, ids)
     elif isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):
-            out["structure"].append(f"{path} (len {len(a)} vs {len(b)})")
+            out["structure"].append(("len", f"{path} ({len(a)} vs {len(b)})"))
         for i, (x, y) in enumerate(zip(a, b)):
-            _walk(x, y, f"{path}[{i}]", out)
+            _walk(x, y, f"{path}[{i}]", out, ids)
     elif isinstance(a, bool) or isinstance(b, bool) or not (isinstance(a, (int, float)) and isinstance(b, (int, float))):
         if a != b:
             out["other"].append(path)
@@ -406,13 +414,21 @@ def compare_expt(pa, pb):
     with open(pb) as f:
         jb = json.load(f)
     tree = {"n": 0, "n_diff": 0, "max_rel": 0.0, "max_rel_path": None, "structure": [], "other": []}
-    _walk(ja, jb, "", tree)
+    ids_a = [e.get("identifier") for e in ja.get("experiment", [])]
+    ids_b = [e.get("identifier") for e in jb.get("experiment", [])]
+    ids = {y: x for x, y in zip(ids_a, ids_b) if x and y}
+    _walk(ja, jb, "", tree, ids)
     tree["other"] = sorted({_strip_index(p) for p in tree["other"]})[:20]
-    tree["structure"] = tree["structure"][:20]
+    st = list(dict.fromkeys((side, _strip_index(p)) for side, p in tree["structure"]))
+    tree["structure"] = [p for side, p in st if side == "len"][:20]
+    only_base = [p for side, p in st if side == "base"][:20]
+    only_test = [p for side, p in st if side == "test"][:20]
     if tree["max_rel_path"]:
         tree["max_rel_path"] = _strip_index(tree["max_rel_path"])
     res = {"numbers_compared": tree["n"], "numbers_differ": tree["n_diff"], "max_rel": tree["max_rel"],
-           "max_rel_where": tree["max_rel_path"], "structure_differs": tree["structure"], "other_differs": tree["other"]}
+           "max_rel_where": tree["max_rel_path"], "structure_differs": tree["structure"], "other_differs": tree["other"],
+           "only_in_base": only_base, "only_in_test": only_test,
+           "identifiers_differ": sum(x != ids_b[i] for i, x in enumerate(ids_a) if i < len(ids_b))}
 
     ea = ExperimentListFactory.from_json_file(pa, check_format=False)
     eb = ExperimentListFactory.from_json_file(pb, check_format=False)
@@ -439,11 +455,14 @@ def compare_expt(pa, pb):
     da = max((c["max_cell_angle_diff_deg"] for c in xt), default=0.0)
     mis = max((c["misorientation_deg"] for c in xt), default=0.0)
 
-    if len(ea) != len(eb) or sg_change or tree["structure"]:
+    # graded on the models that matter downstream: experiment count, space group, cell and orientation.
+    # Fields present on one side only are listed, not graded (e.g. a writer that leaves one out).
+    shape = tree["structure"] or only_base or only_test
+    if len(ea) != len(eb) or sg_change:
         v = "different"
-    elif tree["n_diff"] == 0 and not tree["other"]:
+    elif tree["n_diff"] == 0 and not tree["other"] and not shape:
         v = "identical"
-    elif tree["max_rel"] <= RTOL and not tree["other"]:
+    elif tree["max_rel"] <= RTOL and not tree["other"] and not shape:
         v = "equivalent"
     elif dl <= 0.01 and da <= 0.01 and mis <= 0.01:
         v = "minor"
@@ -454,13 +473,19 @@ def compare_expt(pa, pb):
     if sg_change:
         parts.append("space group %s->%s" % (xt[0]["space_group_base"], xt[0]["space_group_test"]))
     if v != "identical":
-        parts.append(f"{tree['n_diff']:,}/{tree['n']:,} numbers differ, max rel {tree['max_rel']:.1e} ({tree['max_rel_path']})")
         if xt:
             parts.append(f"cell max d {dl:.2g} A / {da:.2g} deg, misorientation {mis:.2g} deg")
+        if tree["n_diff"]:
+            parts.append(f"{tree['n_diff']:,}/{tree['n']:,} model numbers differ, largest relative {tree['max_rel']:.1e} "
+                         f"({tree['max_rel_path']})")
         if tree["other"]:
             parts.append("non-numeric differ: " + ", ".join(tree["other"][:3]))
+        if only_base:
+            parts.append("only in baseline: " + ", ".join(only_base[:3]))
+        if only_test:
+            parts.append("only in test: " + ", ".join(only_test[:3]))
         if tree["structure"]:
-            parts.append("structure differs: " + ", ".join(tree["structure"][:3]))
+            parts.append("lengths differ: " + ", ".join(tree["structure"][:3]))
     res["summary"] = "; ".join(parts)
     return res
 
