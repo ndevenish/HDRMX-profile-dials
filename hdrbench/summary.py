@@ -70,23 +70,31 @@ def summary_tables(doc, groups, con) -> None:
             if len(v) < n:
                 label += f" ({len(v)}/{n})"
             rows.append([label, _change(bw, tw), _change(bc, tc), _change(bm, tm)])
-        rows.append(["Pipeline", _change(tot[0], tot[1]), _change(tot[2], tot[3]), ""])
+        whole = all(s in ran for s in steps)
+        if len(rows) > 1:
+            rows.append(["Pipeline" if whole else "Total", _change(tot[0], tot[1]), _change(tot[2], tot[3]), ""])
         doc.table(["Step", "Wall (s)", "CPU (s)", "Peak memory, summed over datasets (GB)"], rows,
-                  row_classes=[""] * (len(rows) - 1) + ["total"])
+                  row_classes=[""] * (len(rows) - 1) + ["total" if len(rows) > 1 else ""])
 
-        doc.h(3, f"{name}: per dataset, whole pipeline")
-        doc.p("The baseline's pipeline against the same pipeline with the test's steps in place, over the steps that "
-              "completed on both sides. Peak memory is the highest of any step. Merged intensities: IMEAN of "
-              "merged.mtz on common indices, differences in units of σ.", "note")
-        rows = []
+        span = "whole pipeline" if whole else (ran[0] if len(ran) == 1 else f"{ran[0]}..{ran[-1]}")
+        doc.h(3, f"{name}: per dataset, {span}")
+        doc.p(("The baseline's pipeline against the same pipeline with the test's steps in place, over the steps that "
+               "completed on both sides. Peak memory is the highest of any step. Merged intensities: IMEAN of "
+               "merged.mtz on common indices, differences in units of σ.") if whole else
+              (f"The baseline's {span} against the test's. Peak memory is the highest of any step."), "note")
+        rows, any_merged = [], False
         for g, t in pairs:
             pipe, missing = {}, []
-            for s in g["steps"]:
+            for s in (g["steps"] if whole else [x for x in g["steps"] if x in ran]):
                 b, x = g["base"].get(s), t["steps"].get(s)
                 if x is not None and not _ok(x):
                     missing.append(s)
                 elif _ok(b):
                     pipe[s] = (b, x or b)
+            label = g["dataset"] + (f" [{g['label']} baseline]" if g.get("label") else "")
+            if missing and not whole:
+                rows.append([label, f"{', '.join(missing)} failed", "–", "–", "–", "–", "–"])
+                continue
             if not pipe:
                 continue
             bw, tw = sum(b["wall_s"] for b, _ in pipe.values()), sum(x["wall_s"] for _, x in pipe.values())
@@ -94,10 +102,13 @@ def summary_tables(doc, groups, con) -> None:
             bm, tm = (max(b["mem"] or 0 for b, _ in pipe.values()) / GB, max(x["mem"] or 0 for _, x in pipe.values()) / GB)
             integ = pipe.get("integrate")
             ip = f"{integ[0]['mem'] / GB:.1f} → {integ[1]['mem'] / GB:.1f}" if integ else "–"
-            uniq, cmp = _merged_cells(_merged(con, t["runs"][-1]))
-            label = g["dataset"] + (f" (without {', '.join(missing)})" if missing else "")
-            if g.get("label"):
-                label += f" [{g['label']} baseline]"
+            m = _merged(con, t["runs"][-1])
+            any_merged |= bool(m)
+            uniq, cmp = _merged_cells(m)
+            if missing:
+                label += f" (without {', '.join(missing)})"
             rows.append([label, _change(bw, tw), _change(bc, tc), _change(bm, tm, "{:.1f}"), ip, uniq, cmp])
-        doc.table(["Dataset", "Wall (s)", "CPU (s)", "Peak memory (GB)", "Integrate peak (GB)", "Unique reflections",
-                   "Merged intensities vs baseline"], rows)
+        cols = ["Dataset", "Wall (s)", "CPU (s)", "Peak memory (GB)", "Integrate peak (GB)", "Unique reflections",
+                "Merged intensities vs baseline"]
+        keep = [0, 1, 2, 3] + ([4] if whole and "integrate" in ran else []) + ([5, 6] if any_merged else [])
+        doc.table([cols[i] for i in keep], [[r[i] for i in keep] for r in rows])
