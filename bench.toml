@@ -256,6 +256,14 @@ description = "quicken merge in place of dials.merge"
 replace.merge = "/dls/science/users/mep23677/quickening/target/release/quicken merge scaled.expt scaled.refl --nproc {nproc}"
 warm_cache = false  # reads no images
 
+[tests.quicken-rot-integrate]
+description = "quicken integrate in place of dials.integrate, on DIALS' refined models"
+replace.integrate = "/dls/science/users/mep23677/quickening/target/release/quicken integrate refined.expt refined.refl --nproc {nproc}"
+
+[tests.quicken-rot-integrate-2gb]
+description = "quicken integrate with memory_limit=2GB (its schedule adapts: single pass, two passes or row strips)"
+replace.integrate = "/dls/science/users/mep23677/quickening/target/release/quicken integrate refined.expt refined.refl --nproc {nproc} memory_limit=2GB"
+
 [tests.quicken-rot-e2e]
 description = "quicken end to end: every rotation step but symmetry (dials.symmetry) and export (dials.export, which quicken lacks)"
 replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args} --nproc {nproc}"
