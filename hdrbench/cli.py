@@ -174,6 +174,8 @@ def _report_filters(p):
     p.add_argument("--tests", help="comma-separated test names (default: all)")
     p.add_argument("--runs", help="comma-separated test run ids (default: latest per test/dataset)")
     p.add_argument("--nproc", type=int)
+    p.add_argument("--baseline-label", help="measure tests against the latest baseline rerun with this label where "
+                   "one exists (same dataset, build, host and nproc); output comparisons stay against the test's parent")
 
 
 def _dispatch(cfg: Config, args) -> int:

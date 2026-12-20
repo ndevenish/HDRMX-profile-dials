@@ -183,7 +183,7 @@ def gather(cfg: Config, args) -> list[dict]:
                 ids.append(base["run_id"])
             steps = [s["name"] for s in json.load(open(db.run_path(cfg.results, base["run_id"]) + "/run.json"))["approach_steps"]]
             groups[key] = {"dataset": key[0], "approach": key[1], "build": key[2], "host": key[3], "nproc": key[4],
-                           "dials_version": base["dials_version"], "cpu_model": base["cpu_model"],
+                           "dials_version": base["dials_version"], "cpu_model": base["cpu_model"], "label": key[5],
                            "baseline_runs": ids, "steps": steps, "base": step_metrics(con, ids), "tests": {}}
         return groups[key]
 
@@ -191,6 +191,15 @@ def gather(cfg: Config, args) -> list[dict]:
         base = con.execute("SELECT * FROM runs WHERE run_id=?", (t["parent"],)).fetchone()
         if not base or (args.build and base["build"] != args.build):
             continue
+        if getattr(args, "baseline_label", None):
+            # compare against a relabelled rerun of the same baseline (e.g. warm-cache) where there is one;
+            # output comparisons stay those made against the test's own parent
+            alt = con.execute(
+                "SELECT * FROM runs WHERE kind='baseline' AND status='complete' AND dataset=? AND approach=? AND build=? "
+                "AND host=? AND nproc=? AND label=? ORDER BY started DESC LIMIT 1",
+                (base["dataset"], base["approach"], base["build"], base["host"], base["nproc"], args.baseline_label)).fetchone()
+            if alt:
+                base = alt
         g = group_for(base)
         # repeats of the same test (same name and build) over the same baseline group are pooled
         g["tests"].setdefault((t["test"], t["build"]), []).append(t)

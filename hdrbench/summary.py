@@ -96,6 +96,8 @@ def summary_tables(doc, groups, con) -> None:
             ip = f"{integ[0]['mem'] / GB:.1f} → {integ[1]['mem'] / GB:.1f}" if integ else "–"
             uniq, cmp = _merged_cells(_merged(con, t["runs"][-1]))
             label = g["dataset"] + (f" (without {', '.join(missing)})" if missing else "")
+            if g.get("label"):
+                label += f" [{g['label']} baseline]"
             rows.append([label, _change(bw, tw), _change(bc, tc), _change(bm, tm, "{:.1f}"), ip, uniq, cmp])
         doc.table(["Dataset", "Wall (s)", "CPU (s)", "Peak memory (GB)", "Integrate peak (GB)", "Unique reflections",
                    "Merged intensities vs baseline"], rows)
