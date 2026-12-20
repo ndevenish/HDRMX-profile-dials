@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import html
 import math
+import os
 
 from .report import fmt_bytes, fmt_s, gather
 
@@ -136,7 +137,7 @@ def _panel(g, y0: float, scale: str, metric: str) -> tuple[list[str], float, flo
             v = c.get("verdict") or "none"
             left = xs[i] + (bend if i == i0 else 0)
             cx = (left + xs[i + 1]) / 2
-            name = m["program"] if m["replaced"] else s
+            name = os.path.basename(m["program"] or s) if m["replaced"] else s
             tcls = _cls_delta(m.get(key), b.get(key))
             mcls = _cls_delta(m.get("mem"), b.get("mem"))
             tip = (f"{t['name']}: {s}{' (replaced)' if m['replaced'] else ' (rerun on test outputs)'}\n"
@@ -179,11 +180,18 @@ def render_svg(cfg, args) -> str:
     groups = gather(cfg, args)
     if not groups:
         raise SystemExit("nothing to draw: no matching test runs (run `bench test ...`, or name datasets to draw baselines)")
+    return render_groups(groups, args.scale, args.metric)
+
+
+def render_groups(groups, scale: str = "uniform", metric: str = "wall", title: bool = True) -> str:
+    """The branch diagram for these report groups (one panel each), as a standalone SVG element."""
     body, y, width = [], 8.0, 600.0
     for gi, g in enumerate(groups):
         if gi:
             body.append(f'<line class="rule" x1="{LEFT}" y1="{y - 6}" x2="{width - 16}" y2="{y - 6}" stroke-width="1"/>')
-        parts, h, w = _panel(g, y, args.scale, args.metric)
+        parts, h, w = _panel(g, y, scale, metric)
+        if not title:  # the panel's first element is its title line
+            parts = parts[1:]
         body += parts
         y += h + 12
         width = max(width, w)

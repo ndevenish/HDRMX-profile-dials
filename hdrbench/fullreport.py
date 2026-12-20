@@ -121,6 +121,7 @@ details.grp[open]>summary::before{transform:translateY(-5px) rotate(45deg)}
 details.grp[open]>summary{border-bottom:1px solid var(--rule);margin-bottom:6px}
 details.grp>summary h2{margin:0;border:0;padding:0;display:inline}
 details.grp>summary .gsum{color:var(--muted);font-size:12.5px}
+.branch{overflow-x:auto;margin:6px 0 12px}tr.total td{font-weight:600}
 </style></head><body>
 """
 
@@ -331,6 +332,11 @@ def full_report(cfg, args) -> str:
             doc.out.append('<div class="dumbbell">' + render_dumbbell(cfg, args, groups) + "</div>")
         except SystemExit as e:
             doc.p(f"(no overview chart: {e})", "note")
+    if any(g["tests"] for g in groups):
+        from .summary import summary_tables
+
+        doc.h(2, "Summary")
+        summary_tables(doc, groups, con)
     if args.format == "html" and len(groups) > 1:
         doc.out.append("<nav>" + "".join(f'<a href="#g{i}">{html.escape(g["dataset"])}</a>' for i, g in enumerate(groups))
                        + ' <button type="button" data-grp="1">Expand all</button><button type="button" data-grp="0">Collapse all</button></nav>')
@@ -374,6 +380,11 @@ window.addEventListener('hashchange',function(){openFor(location.hash);});openFo
                 ("import", " ".join(run.get("import_args", []))),
                 ("baseline runs", ", ".join(g["baseline_runs"])),
                 ("page cache", f"warmed: {warm['bytes'] / 1e9:.1f} GB in {warm['seconds']} s" if warm else "not warmed")])
+        if doc.fmt == "html" and g["tests"]:
+            from .svg import render_groups
+
+            doc.h(3, "Pipeline")
+            doc.out.append('<div class="branch">' + render_groups([g], scale="uniform") + "</div>")
         cols, rows, classes, tot = _perf_rows(g)
         doc.h(3, f"Performance (baseline total {fmt_s(tot['wall_s'])} s wall, {fmt_s(tot['cpu_s'])} s CPU)")
         doc.table(cols, rows, num_from=2, row_classes=classes)
