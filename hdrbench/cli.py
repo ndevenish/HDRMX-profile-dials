@@ -49,6 +49,11 @@ def main(argv=None):
     p.add_argument("--from", dest="from_step", help="first step to run")
     p.add_argument("--baseline", help="baseline run id (default: latest complete one on this host)")
     p.add_argument("--baseline-build", help="pick the latest baseline made with this build")
+    p.add_argument("--inputs-from", metavar="RUN_OR_TEST",
+                   help="take the outputs of the steps before --from from this run (or, given a test name, the "
+                        "dataset's latest run of that test over the same baseline) instead of the baseline, and "
+                        "copy that run's records of those steps into this run, so it holds the whole pipeline; "
+                        "comparisons are still against the baseline")
     p.add_argument("--compare-build", help="build whose dials.python runs the comparisons")
     p.add_argument("--no-compare", action="store_true")
 

@@ -281,6 +281,56 @@ def _link_inputs(base_work: str, work: str, steps: list[Step], first: int) -> li
     return linked
 
 
+def _find_inputs_run(cfg: Config, spec: str, ds: str, base_id: str, steps: list[Step], first: int) -> dict:
+    """The run named by --inputs-from: a run id, or a test name resolved to the dataset's latest run of
+    that test over `base_id` in which every step before `first` ran and exited 0."""
+    if os.path.exists(os.path.join(cfg.results, "runs", spec, "run.json")):
+        src = _load_json(os.path.join(cfg.results, "runs", spec, "run.json"))
+        candidates = [src]
+    else:
+        con = db.connect(cfg.results)
+        ids = [r["run_id"] for r in con.execute(
+            "SELECT run_id FROM runs WHERE kind='test' AND test=? AND dataset=? AND parent=? ORDER BY started DESC",
+            (spec, ds, base_id))]
+        con.close()
+        if not ids:
+            raise ConfigError(f"--inputs-from {spec}: no run of that test on {ds} over baseline {base_id}")
+        candidates = [_load_json(os.path.join(cfg.results, "runs", i, "run.json")) for i in ids]
+    need = [s.name for s in steps[:first]]
+    for src in candidates:
+        sdir = os.path.join(cfg.results, "runs", src["run_id"])
+        recs = {}
+        for f in os.listdir(os.path.join(sdir, "steps")):
+            r = _load_json(os.path.join(sdir, "steps", f))
+            recs[r["name"]] = r
+        if all(n in recs and recs[n]["metrics"].get("exit_code") == 0 and not recs[n]["metrics"].get("killed")
+               for n in need):
+            if src["dataset"] != ds:
+                raise ConfigError(f"--inputs-from {src['run_id']} is a run on {src['dataset']}, not {ds}")
+            return src
+    raise ConfigError(f"--inputs-from {spec}: no run on {ds} completed the steps before {steps[first].name}")
+
+
+def _inherit_steps(src_dir: str, rdir: str, names: list[str], src_id: str) -> None:
+    """Copy the source run's records of `names` (step record, comparison, logs, time series) into rdir,
+    each step record marked inherited_from, so the run holds the whole pipeline."""
+    import shutil
+
+    for f in sorted(os.listdir(os.path.join(src_dir, "steps"))):
+        rec = _load_json(os.path.join(src_dir, "steps", f))
+        if rec["name"] in names:
+            rec["inherited_from"] = src_id
+            _write_json(os.path.join(rdir, "steps", f), rec)
+    for sub in ("compare", "logs", "timeseries"):
+        d = os.path.join(src_dir, sub)
+        if not os.path.isdir(d):
+            continue
+        os.makedirs(os.path.join(rdir, sub), exist_ok=True)
+        for f in os.listdir(d):
+            if f.split(".")[0] in names:
+                shutil.copy2(os.path.join(d, f), os.path.join(rdir, sub, f))
+
+
 def _test_one(cfg: Config, args, st: dict, name: str, tdef: dict, ds: str, rep: int) -> str:
     approach = cfg.approach_name(ds, args.approach)
     steps = cfg.steps(approach)
@@ -300,15 +350,26 @@ def _test_one(cfg: Config, args, st: dict, name: str, tdef: dict, ds: str, rep: 
     if st["host"]["label"] != base["host"]["label"]:
         log(f"WARNING: baseline ran on {base['host']['label']}, this test on {st['host']['label']}: timings not comparable")
 
+    spec = getattr(args, "inputs_from", None)
+    src = _find_inputs_run(cfg, spec, ds, base["run_id"], steps, first) if spec and first else None
     rid, rdir = _new_run_dir(cfg, st["host"]["label"], ds, name)
     work = os.path.join(rdir, "work")
-    linked = _link_inputs(os.path.join(base_dir, "work"), work, steps, first)
+    if src:
+        src_dir = os.path.join(cfg.results, "runs", src["run_id"])
+        # Step outputs are linked through to the files themselves, not to the source's links.
+        linked = _link_inputs(os.path.realpath(os.path.join(src_dir, "work")), work, steps, first)
+        _inherit_steps(src_dir, rdir, [s.name for s in steps[:first]], src["run_id"])
+        log(f"inputs and records of {steps[0].name}..{steps[first - 1].name} from {src['run_id']}")
+    else:
+        linked = _link_inputs(os.path.join(base_dir, "work"), work, steps, first)
     run = {"run_id": rid, "kind": "test", "dataset": ds, "approach": approach, "label": args.label,
            "test": {"name": name, **tdef}, "parent": base["run_id"],
+           "inputs_from": src["run_id"] if src else None,
            "approach_steps": [vars(s) for s in steps], "import_args": base["import_args"],
            "build": build.info, "host": st["host"], "nproc": st["nproc"], "mem_limit_bytes": st["mem_limit_bytes"],
            "repeat_index": rep, "started": time.time(), "status": "running",
-           "first_step": steps[first].name, "last_step": steps[last].name, "linked_inputs": linked,
+           "first_step": steps[0 if src else first].name, "last_step": steps[last].name, "linked_inputs": linked,
+           "ran_from": steps[first].name,
            "argv": sys.argv, "config": cfg.path, "conditions": run_conditions()}
     _write_json(os.path.join(rdir, "run.json"), run)
     log(f"test {name} on {ds}: steps {steps[first].name}..{steps[last].name} "

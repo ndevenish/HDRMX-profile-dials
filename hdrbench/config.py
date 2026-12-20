@@ -150,8 +150,8 @@ def plan_test(steps: list[Step], test: dict) -> tuple[int, int, dict[str, str]]:
     last = names.index(test["to"]) if "to" in test else (max(idx) if idx else None)
     if first is None or last is None:
         raise ConfigError("a test needs replace.<step>, or from/to")
-    if idx and (min(idx) < first or max(idx) > last):
-        raise ConfigError("replaced steps must lie between from and to")
     if first > last:
         raise ConfigError("from is after to")
+    # Replacements outside from..to are not run (e.g. a full-pipeline test run --from a later step).
+    repl = {k: v for k, v in repl.items() if first <= names.index(k) <= last}
     return first, last, repl
