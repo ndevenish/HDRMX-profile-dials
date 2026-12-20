@@ -3,6 +3,11 @@
 Generated benchmark reports (not code). Open `index.html` via GitHub Pages:
 https://ndevenish.github.io/HDRMX-profile-dials/
 
+- `quicken-full-20261220/`: quicken for every rotation step but dials.export (symmetry included),
+  end to end against the hdrmx_dev baselines, 14 rotation datasets (not 36GK).
+  - `report.html`: full hdrbench report
+  - `summed.md`: per dataset and per step, with notes
+  - `table.md`: per-dataset table
 - `gpu-20261218/`: dials_gpu (github.com/toastisme/dials_gpu) find_spots and scale added to the
   mxi 1.3.5 and quicken comparison, each replacing one step on top of the hdrmx_dev baselines,
   15 rotation datasets.

@@ -25,10 +25,19 @@
 <h1>hdrbench reports</h1>
 <p class="lede">Benchmarks of DIALS and other MX processing tools on the HDRMX datasets
 (<a href="https://github.com/dials/dials/issues/3360">dials/dials#3360</a>). Each tool replaces
-one step on top of the hdrmx_dev DIALS baselines, on one workstation with 14 cores. Newest first.</p>
+one or more steps on top of the hdrmx_dev DIALS baselines, on one workstation with 14 cores. Newest first.</p>
 <table>
 <thead><tr><th>Date</th><th>Report</th><th>Datasets</th><th>Files</th></tr></thead>
 <tbody>
+<tr>
+  <td class="date">2026-12-20</td>
+  <td><div class="title"><a href="quicken-full-20261220/report.html">quicken vs DIALS, end to end: every step but export</a></div>
+      <div class="desc">quicken import, find_spots, index, refine, integrate, symmetry, scale and merge; dials.export the only DIALS step.
+      Summed over 14 datasets: 10.8× faster (1,730 s against 18,753 s), peak memory 16 GB against 37 GB; per step 6× (import) to 80× (refine), integrate 9×.
+      Four DIALS baselines read images from disk, inflating their speedups (being rerun); 3OUT's merge fails (two wavelengths); 36GK is not NXmx.</div></td>
+  <td>14</td>
+  <td class="files"><a href="quicken-full-20261220/report.html">report</a><a href="quicken-full-20261220/summed.md">summary</a><a href="quicken-full-20261220/table.md">table</a></td>
+</tr>
 <tr>
   <td class="date">2026-12-18</td>
   <td><div class="title"><a href="gpu-20261218/report.html">dials_gpu, mxi 1.3.5 and quicken vs DIALS: find_spots, scale, merge</a></div>
