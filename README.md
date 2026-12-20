@@ -3,8 +3,13 @@
 Generated benchmark reports (not code). Open `index.html` via GitHub Pages:
 https://ndevenish.github.io/HDRMX-profile-dials/
 
+- `quicken-integrate-mem-20261220/`: quicken integrate alone on the DIALS baselines' refined models, with no
+  memory limit and with `memory_limit=2GB`, 14 rotation datasets (not 36GK).
+  - `report.html`: full hdrbench report
+  - `summed.md`: time, memory and schedule per dataset, with notes
+  - `table.md`: per-dataset table
 - `quicken-full-20261220/`: quicken for every rotation step but dials.export (symmetry included),
-  end to end against the hdrmx_dev baselines, 14 rotation datasets (not 36GK).
+  end to end against the hdrmx_dev baselines (warm-cache reruns where there is one), 14 rotation datasets (not 36GK).
   - `report.html`: full hdrbench report
   - `summed.md`: per dataset and per step, with notes
   - `table.md`: per-dataset table
