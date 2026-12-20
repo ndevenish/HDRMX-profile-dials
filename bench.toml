@@ -255,6 +255,29 @@ description = "quicken merge in place of dials.merge"
 replace.merge = "/dls/science/users/mep23677/quickening/target/release/quicken merge scaled.expt scaled.refl --nproc {nproc}"
 warm_cache = false  # reads no images
 
+[tests.quicken-rot-e2e]
+description = "quicken end to end: every rotation step but symmetry (dials.symmetry) and export (dials.export, which quicken lacks)"
+replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args} --nproc {nproc}"
+replace.find_spots = "/dls/science/users/mep23677/quickening/target/release/quicken find_spots imported.expt nproc={nproc} output.shoeboxes=True"
+replace.index = "/dls/science/users/mep23677/quickening/target/release/quicken index imported.expt strong.refl joint_indexing=False --nproc {nproc}"
+replace.refine = "/dls/science/users/mep23677/quickening/target/release/quicken refine indexed.expt indexed.refl --nproc {nproc}"
+replace.integrate = "/dls/science/users/mep23677/quickening/target/release/quicken integrate refined.expt refined.refl --nproc {nproc}"
+replace.scale = "/dls/science/users/mep23677/quickening/target/release/quicken scale symmetrized.expt symmetrized.refl d_min=auto --nproc {nproc}"
+replace.merge = "/dls/science/users/mep23677/quickening/target/release/quicken merge scaled.expt scaled.refl --nproc {nproc}"
+
+[tests.quicken-rot-full]
+description = "quicken for every rotation step (symmetry included) but export (dials.export, which quicken lacks)"
+replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args} --nproc {nproc}"
+replace.find_spots = "/dls/science/users/mep23677/quickening/target/release/quicken find_spots imported.expt nproc={nproc} output.shoeboxes=True"
+replace.index = "/dls/science/users/mep23677/quickening/target/release/quicken index imported.expt strong.refl joint_indexing=False --nproc {nproc}"
+replace.refine = "/dls/science/users/mep23677/quickening/target/release/quicken refine indexed.expt indexed.refl --nproc {nproc}"
+replace.integrate = "/dls/science/users/mep23677/quickening/target/release/quicken integrate refined.expt refined.refl --nproc {nproc}"
+replace.symmetry = "/dls/science/users/mep23677/quickening/target/release/quicken symmetry integrated.expt integrated.refl nproc={nproc}"
+replace.scale = "/dls/science/users/mep23677/quickening/target/release/quicken scale symmetrized.expt symmetrized.refl d_min=auto --nproc {nproc}"
+replace.merge = "/dls/science/users/mep23677/quickening/target/release/quicken merge scaled.expt scaled.refl --nproc {nproc}"
+# Run from symmetry on today's quicken-rot-e2e outputs with
+#   bench test quicken-rot-full --from symmetry --inputs-from quicken-rot-e2e --no-warm DATASETS
+
 [tests.quicken-ssx-import]
 description = "quicken import"
 replace.import = "/dls/science/users/mep23677/quickening/target/release/quicken import {import_args} --nproc {nproc}"
