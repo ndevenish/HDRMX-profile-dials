@@ -166,7 +166,11 @@ def _file_details(doc: Doc, f: dict):
     d = f.get("details") or {}
     name = f["file"]
     if name.endswith(".refl") and "rows_base" in d:
-        doc.kv([("rows", f"{d['rows_base']:,} baseline, {d['rows_test']:,} test"),
+        rows_note = ""
+        if d.get("partial_pieces_combined_base") or d.get("partial_pieces_combined_test"):
+            rows_note = (f" after combining split partials (rows on disk {d['rows_base_raw']:,} baseline, "
+                         f"{d['rows_test_raw']:,} test)")
+        doc.kv([("rows", f"{d['rows_base']:,} baseline, {d['rows_test']:,} test{rows_note}"),
                 ("matched", f"{d['matched']:,} ({d['match_method']}); unmatched {d['unmatched_base']:,} baseline-only, {d['unmatched_test']:,} test-only"),
                 ("miller indices differing", _num(d.get("miller_index_mismatch", "n/a"))),
                 ("columns only in baseline / test", f"{d['columns_only_base'] or '-'} / {d['columns_only_test'] or '-'}")])

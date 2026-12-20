@@ -117,7 +117,24 @@ def _match(ta, tb, na, nb):
         ib_all.append(sb[ja[ok]])
     if not ia_all:
         return np.array([], int), np.array([], int), f"nearest {ca_name}"
-    return np.concatenate(ia_all), np.concatenate(ib_all), f"nearest {ca_name} (mutual, <= 1 px/image)"
+    ia, ib = np.concatenate(ia_all), np.concatenate(ib_all)
+    method = f"nearest {ca_name} (mutual, <= 1 px/image)"
+    # Second pass on the predicted positions for rows still unmatched: a reflection combined from
+    # split partials has a mean observed centroid that can sit pixels from its single-piece twin.
+    if ca_name != "xyzcal.px" and "xyzcal.px" in ta and "xyzcal.px" in tb:
+        ra, rb = np.setdiff1d(np.arange(na), ia), np.setdiff1d(np.arange(nb), ib)
+        if len(ra) and len(rb):
+            pa, pb = _to_np(ta["xyzcal.px"], na).astype(float), _to_np(tb["xyzcal.px"], nb).astype(float)
+            n0 = len(ia)
+            for g in np.intersect1d(np.unique(ga[ra]), np.unique(gb[rb])):
+                sa, sb = ra[ga[ra] == g], rb[gb[rb] == g]
+                da, ja = cKDTree(pb[sb]).query(pa[sa], k=1)
+                _, jb = cKDTree(pa[sa]).query(pb[sb], k=1)
+                ok = (jb[ja] == np.arange(len(sa))) & (da <= 1.0)
+                ia, ib = np.concatenate([ia, sa[ok]]), np.concatenate([ib, sb[ja[ok]]])
+            if len(ia) > n0:
+                method += f", then {len(ia) - n0:,} more by nearest xyzcal.px"
+    return ia, ib, method
 
 
 def _flag_names():
@@ -129,14 +146,106 @@ def _flag_names():
         return {}
 
 
+def _combine_partials(t):
+    """Merge rows that share (id, partial_id) into one row per reflection -> (table, rows removed).
+
+    dials.integrate with nproc > 1 splits a shoebox crossing a job-block boundary into one row per
+    piece, all with the same partial_id; a program that integrates each shoebox whole writes one row.
+    The pieces are combined as dials.util.filter_reflections.sum_partial_reflections does (DIALS'
+    export and merge): summation intensities and variances add; profile-fitted ones are averaged
+    with weight I^2/var, scaled ones with weight 1/var; partialities add. The kept row is the piece
+    with the largest partiality (its flags and other columns stand for the reflection), with the
+    bounding box widened to cover every piece and the observed centroid the summed-intensity-weighted
+    mean of the pieces'. Rows that are alone in their group are not touched."""
+    from dials.array_family import flex
+
+    n = len(t)
+    if "partial_id" not in t or n == 0:
+        return t, 0
+    pid = np.asarray(t["partial_id"].as_numpy_array()).astype(np.int64)
+    eid = np.asarray(t["id"].as_numpy_array()).astype(np.int64) if "id" in t else np.zeros(n, np.int64)
+    _, gid, counts = np.unique(np.stack([eid, pid], axis=1), axis=0, return_inverse=True, return_counts=True)
+    gid = gid.ravel()
+    if counts.max() < 2:
+        return t, 0
+    ng = len(counts)
+    part = np.asarray(t["partiality"].as_numpy_array(), float) if "partiality" in t else np.ones(n)
+    order = np.lexsort((-part, gid))                      # by group, largest partiality first
+    first = np.r_[True, gid[order][1:] != gid[order][:-1]]
+    rep = np.empty(ng, np.int64)
+    rep[gid[order][first]] = order[first]                 # representative row of each group
+    multi = np.nonzero(counts > 1)[0]
+    rows = rep[multi]
+    sel = flex.size_t(rows.astype(np.uint64))
+
+    def gsum(w):
+        return np.bincount(gid, weights=w, minlength=ng)[multi]
+
+    def put(name, values):
+        t[name].set_selected(sel, flex.double(np.ascontiguousarray(values, float)))
+
+    if "partiality" in t:
+        put("partiality", gsum(part))
+    sum_w = None
+    for kind in ("sum", "prf", "scale"):
+        vn, varn = f"intensity.{kind}.value", f"intensity.{kind}.variance"
+        if vn not in t or varn not in t:
+            continue
+        v = np.asarray(t[vn].as_numpy_array(), float)
+        var = np.asarray(t[varn].as_numpy_array(), float)
+        if kind == "sum":
+            put(vn, gsum(v))
+            put(varn, gsum(var))
+            sum_w = np.clip(v, 0, None)
+            continue
+        ok = var > 0
+        w = np.zeros(n)
+        if kind == "prf":
+            w[ok] = v[ok] ** 2 / var[ok]
+            tw = gsum(w)
+            has = tw > 0
+            value = np.where(has, gsum(w * v) / np.where(has, tw, 1), 0.0)
+            variance = np.where(has, gsum(w * var) / np.where(has, tw, 1), gsum(var))
+        else:
+            w[ok] = 1.0 / var[ok]
+            tw = gsum(w)
+            has = tw > 0
+            value = np.where(has, gsum(w * v) / np.where(has, tw, 1), v[rows])
+            variance = np.where(has, 1.0 / np.where(has, tw, 1), var[rows])
+        put(vn, value)
+        put(varn, variance)
+    if "xyzobs.px.value" in t:
+        xyz = np.asarray(t["xyzobs.px.value"].as_numpy_array(), float).reshape(n, 3)
+        w = sum_w if sum_w is not None else np.ones(n)
+        tw = gsum(w)
+        cnt = gsum(np.ones(n))
+        mean = np.stack([np.where(tw > 0, gsum(w * xyz[:, k]) / np.where(tw > 0, tw, 1), gsum(xyz[:, k]) / cnt)
+                         for k in range(3)], axis=1)
+        t["xyzobs.px.value"].set_selected(sel, flex.vec3_double([tuple(r) for r in mean]))
+    if "bbox" in t:
+        bb = np.array([tuple(b) for b in t["bbox"]], np.int64).reshape(n, 6)
+        out = bb[rows].copy()
+        for k, f in ((0, np.minimum), (2, np.minimum), (4, np.minimum), (1, np.maximum), (3, np.maximum), (5, np.maximum)):
+            acc = np.full(ng, bb[:, k].max() if f is np.minimum else bb[:, k].min(), np.int64)
+            f.at(acc, gid, bb[:, k])
+            out[:, k] = acc[multi]
+        t["bbox"].set_selected(sel, flex.int6([tuple(int(x) for x in r) for r in out]))
+    keep = np.sort(rep)
+    return t.select(flex.size_t(keep.astype(np.uint64))), n - ng
+
+
 def compare_refl(pa, pb):
     from dials.array_family import flex
 
     ta = flex.reflection_table.from_file(pa)
     tb = flex.reflection_table.from_file(pb)
+    raw_a, raw_b = len(ta), len(tb)
+    ta, comb_a = _combine_partials(ta)
+    tb, comb_b = _combine_partials(tb)
     na, nb = len(ta), len(tb)
     cols_a, cols_b = set(ta.keys()), set(tb.keys())
-    res = {"rows_base": na, "rows_test": nb,
+    res = {"rows_base": na, "rows_test": nb, "rows_base_raw": raw_a, "rows_test_raw": raw_b,
+           "partial_pieces_combined_base": comb_a, "partial_pieces_combined_test": comb_b,
            "columns_only_base": sorted(cols_a - cols_b), "columns_only_test": sorted(cols_b - cols_a)}
     ia, ib, method = _match(ta, tb, na, nb)
     nm = len(ia)
@@ -226,6 +335,9 @@ def compare_refl(pa, pb):
     res["verdict"] = v
 
     parts = []
+    for side, c in (("base", comb_a), ("test", comb_b)):
+        if c:
+            parts.append(f"{c:,} split partial rows combined in {side}")
     if na != nb:
         parts.append(f"rows {na:,}->{nb:,} ({nb - na:+,})")
     else:
