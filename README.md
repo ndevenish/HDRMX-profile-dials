@@ -3,7 +3,7 @@
 Generated benchmark reports (not code). Open `index.html` via GitHub Pages:
 https://ndevenish.github.io/HDRMX-profile-dials/
 
-- `quicken-integrate-mem-20261221/`: the same after quickening ef84df2 (reference shoeboxes streamed): all 14
+- `quicken-integrate-mem-20261221/`: the same after quickening 63dd420 (reference shoeboxes streamed): all 14
   datasets integrate at `memory_limit=2GB`, 6NKQ included.
   - `report.html`: full hdrbench report
   - `summed.md`: time, memory and schedule per dataset, against the 2026-12-20 run, with notes

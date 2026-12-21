@@ -1,7 +1,7 @@
 # quicken integrate under a 2 GB memory limit (2026-12-21)
 
 `quicken integrate` in place of `dials.integrate`, on the DIALS baseline's `refined.expt`/`refined.refl`
-(quickening ef84df2, which streams the reference shoeboxes), once with no limit and once with
+(quickening 63dd420, which streams the reference shoeboxes), once with no limit and once with
 `memory_limit=2GB`. "2 GB before" is the previous run, at 4b357d4 (2026-12-20). Against the hdrmx_dev DIALS
 baselines (warm-cache reruns where there is one) on ws448 (Xeon W-2275, 14 cores, 62 GB). Peak memory is
 the step's peak PSS. 36GK is left out (quicken cannot read its images).
@@ -35,7 +35,7 @@ the step's peak PSS. 36GK is left out (quicken cannot read its images).
 - **Cost.** Each extra pass re-decodes every image (from the page cache here). One strip already means two
   passes; 9HG3 ran five strips, six passes over 3,600 images, for 1.2× the time.
 - **6NKQ now fits in 2 GB.** At 4b357d4 quicken's preflight asked for at least 2.82 GB: it decoded
-  every strong-spot shoebox in DIALS's `refined.refl` (1.27 GB) and reserved twice that. ef84df2 reads
+  every strong-spot shoebox in DIALS's `refined.refl` (1.27 GB) and reserved twice that. 63dd420 reads
   the table without shoeboxes and decodes only the references the profile-width estimate selects, a
   window of about 2 M pixels at a time; the reserve is now 256 MiB + about 500 bytes per input row + a
   64 MiB window (0.52 GB on 6NKQ). At 2 GB 6NKQ runs 4–9 row strips per sweep and peaks at 1.84 GB.
