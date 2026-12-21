@@ -3,6 +3,11 @@
 Generated benchmark reports (not code). Open `index.html` via GitHub Pages:
 https://ndevenish.github.io/HDRMX-profile-dials/
 
+- `quicken-integrate-mem-20261221/`: the same after quickening ef84df2 (reference shoeboxes streamed): all 14
+  datasets integrate at `memory_limit=2GB`, 6NKQ included.
+  - `report.html`: full hdrbench report
+  - `summed.md`: time, memory and schedule per dataset, against the 2026-12-20 run, with notes
+  - `table.md`: per-dataset table
 - `quicken-integrate-mem-20261220/`: quicken integrate alone on the DIALS baselines' refined models, with no
   memory limit and with `memory_limit=2GB`, 14 rotation datasets (not 36GK).
   - `report.html`: full hdrbench report
